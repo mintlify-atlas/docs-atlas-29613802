@@ -278,6 +278,163 @@ import { ScrollArea } from "@hls-downloader/design-system";
 </ScrollArea>
 ```
 
+### Slider
+
+Range input slider for numeric values.
+
+**Location:** `src/design-system/src/components/ui/slider.tsx:6`
+
+<ParamField path="value" type="number[]">
+  Current slider value(s)
+</ParamField>
+
+<ParamField path="onValueChange" type="(value: number[]) => void">
+  Callback when value changes
+</ParamField>
+
+<ParamField path="min" type="number" default="0">
+  Minimum value
+</ParamField>
+
+<ParamField path="max" type="number" default="100">
+  Maximum value
+</ParamField>
+
+<ParamField path="step" type="number" default="1">
+  Step increment
+</ParamField>
+
+```tsx
+import { Slider } from "@hls-downloader/design-system";
+
+<Slider
+  value={[concurrency]}
+  onValueChange={([value]) => setConcurrency(value)}
+  min={1}
+  max={10}
+  step={1}
+/>
+```
+
+### Separator
+
+Visual divider between content sections.
+
+**Location:** `src/design-system/src/components/ui/separator.tsx:6`
+
+<ParamField path="orientation" type="string" default="horizontal">
+  Direction of the separator
+  
+  - `horizontal` - Horizontal line (1px height, full width)
+  - `vertical` - Vertical line (full height, 1px width)
+</ParamField>
+
+<ParamField path="decorative" type="boolean" default="true">
+  Whether separator is purely decorative (affects accessibility)
+</ParamField>
+
+```tsx
+import { Separator } from "@hls-downloader/design-system";
+
+<div>
+  <p>Section 1</p>
+  <Separator className="my-4" />
+  <p>Section 2</p>
+</div>
+```
+
+### HoverCard
+
+Displays rich content on hover.
+
+**Location:** `src/design-system/src/components/ui/hover-card.tsx:6`
+
+Composed of sub-components:
+
+- `HoverCard` - Root component
+- `HoverCardTrigger` - Element that triggers the hover
+- `HoverCardContent` - Content shown on hover
+
+```tsx
+import {
+  HoverCard,
+  HoverCardContent,
+  HoverCardTrigger,
+} from "@hls-downloader/design-system";
+
+<HoverCard>
+  <HoverCardTrigger>Hover me</HoverCardTrigger>
+  <HoverCardContent>
+    <p>Additional information</p>
+  </HoverCardContent>
+</HoverCard>
+```
+
+### AspectRatio
+
+Maintains aspect ratio for responsive media.
+
+**Location:** `src/design-system/src/components/ui/aspect-ratio.tsx:3`
+
+<ParamField path="ratio" type="number" default="1">
+  Width to height ratio (e.g., 16/9 for widescreen)
+</ParamField>
+
+```tsx
+import { AspectRatio } from "@hls-downloader/design-system";
+
+<AspectRatio ratio={16 / 9}>
+  <img src="thumbnail.jpg" alt="Video thumbnail" />
+</AspectRatio>
+```
+
+## Hooks
+
+### useLocalStorage
+
+Custom hook for persisting state to localStorage with automatic JSON serialization.
+
+**Location:** `src/design-system/src/hooks/use-localstorage.ts:3`
+
+<ParamField path="key" type="string" required>
+  localStorage key to store the value under
+</ParamField>
+
+<ParamField path="initialValue" type="any" required>
+  Default value if no stored value exists
+</ParamField>
+
+**Returns:** `[storedValue, setValue]` - Tuple similar to `useState`
+
+```tsx
+import { useLocalStorage } from "@hls-downloader/design-system";
+
+const [settings, setSettings] = useLocalStorage("hls-settings", {
+  concurrency: 5,
+  fetchAttempts: 3,
+});
+```
+
+### useTheme
+
+Detects and applies browser color scheme preference (light/dark mode).
+
+**Location:** `src/design-system/src/hooks/use-theme.ts:9`
+
+**Returns:** `{ theme: "light" | "dark" }`
+
+Automatically applies the `dark` class to `document.documentElement` when dark mode is preferred and keeps it synchronized with system preference changes.
+
+```tsx
+import { useTheme } from "@hls-downloader/design-system";
+
+function MyComponent() {
+  const { theme } = useTheme();
+  
+  return <p>Current theme: {theme}</p>;
+}
+```
+
 ## Utilities
 
 ### cn (className merge)

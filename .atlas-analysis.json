@@ -1,0 +1,101 @@
+{
+  "projectType": "frontend",
+  "projectName": "HLS Downloader",
+  "projectDescription": "Browser extension for capturing and downloading HTTP Live Streams (HLS) with local FFmpeg processing",
+  "theme": "palm",
+  "primaryColor": "#3B82F6",
+  "lightColor": "#60A5FA",
+  "darkColor": "#1E40AF",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Getting Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "User Guide",
+            "pages": [
+              "guide/usage",
+              "guide/features",
+              "guide/troubleshooting"
+            ]
+          },
+          {
+            "group": "Development",
+            "pages": [
+              "development/overview",
+              "development/architecture",
+              "development/building",
+              "development/testing",
+              "development/contributing"
+            ]
+          },
+          {
+            "group": "Advanced",
+            "pages": [
+              "advanced/manifest-versions",
+              "advanced/build-variants",
+              "advanced/privacy"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Core",
+            "pages": [
+              "api/core/overview",
+              "api/core/use-cases",
+              "api/core/controllers",
+              "api/core/store"
+            ]
+          },
+          {
+            "group": "Components",
+            "pages": [
+              "api/components/design-system",
+              "api/components/popup",
+              "api/components/background"
+            ]
+          },
+          {
+            "group": "Services",
+            "pages": [
+              "api/services/ffmpeg-muxer",
+              "api/services/m3u8-parser",
+              "api/services/fetch-loader",
+              "api/services/crypto-decryptor"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Automatic HLS stream detection and sniffing",
+    "Quality and audio track selection",
+    "Local FFmpeg-based muxing with ffmpeg.wasm",
+    "Multi-browser support (Firefox, Chrome, Edge, Brave, Arc)",
+    "Clean architecture with Redux and RxJS",
+    "Manifest V2 and V3 support",
+    "IndexedDB-based local storage",
+    "AES-128 decryption support",
+    "Subtitle and closed caption download"
+  ],
+  "publicApiSurface": [
+    "Store: configureStore (Redux store setup)",
+    "Use Cases: createBucket, deleteBucket, downloadSingleFragment, decryptSingleFragment, getLevels, getFragmentsDetails, writeToFile, downloadSubtitleTrack",
+    "Controllers: addPlaylistEpic, fetchPlaylistLevelsEpic, downloadJobEpic, addDownloadJobEpic, cancelJobDeleteJobEpic, downloadSubtitleEpic",
+    "Services: FFmpegMuxer, M3u8Parser, FetchLoader, CryptoDecryptor, IndexedDBFS",
+    "Design System Components: Button, Card, Progress, Select, Tabs, Switch, Slider, ScrollArea"
+  ]
+}

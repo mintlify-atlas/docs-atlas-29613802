@@ -1,80 +1,184 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: Quickstart
+description: Download your first HLS stream in minutes with this step-by-step guide
 ---
 
-## Get started in three steps
+## Prerequisites
 
-Get your documentation site running locally and make your first customization.
+Before you begin, make sure you have:
 
-### Step 1: Set up your local environment
+- Installed HLS Downloader on your browser (see [Installation](/installation))
+- A webpage with an HLS video stream to download
+
+<Info>
+  If you don't have an HLS stream handy, many video platforms use HLS for streaming. Look for sites that deliver adaptive streaming video.
+</Info>
+
+## Download your first stream
+
+<Steps>
+  <Step title="Browse to a page with HLS video">
+    Navigate to any webpage that plays an HLS video and **start playback**. The video must begin playing for HLS Downloader to detect the stream.
+
+    The extension automatically monitors network requests for `.m3u8` playlists in the background.
+  </Step>
+
+  <Step title="Open HLS Downloader">
+    Click the **HLS Downloader** icon in your browser toolbar. Detected playlists appear in the **Sniffer** tab.
+
+    <Note>
+      The extension icon updates when a new playlist is detected on the current tab.
+    </Note>
+
+    You'll see a list of captured playlists with metadata like:
+    - Page title
+    - Playlist URL
+    - Timestamp
+  </Step>
+
+  <Step title="Select a playlist">
+    Click **Select** next to the playlist you want to download.
+
+    HLS Downloader will fetch the master manifest and parse all available video and audio tracks. This may take a few seconds depending on the playlist size.
+  </Step>
+
+  <Step title="Choose quality and audio">
+    Once parsing completes, you'll see:
+
+    - **Video tracks**: Listed by resolution (4K, 1080p, 720p, etc.) with bitrate and FPS
+    - **Audio tracks**: Listed by language and bitrate (if available)
+
+    Select your preferred options:
+
+    1. Choose a **video quality** from the dropdown
+    2. Optionally choose a separate **audio track** (if multiple tracks are available)
+    3. If subtitles or closed captions are available, select a **subtitle track**
+
+    <Info>
+      Higher quality streams will take longer to download and produce larger files. The UI shows technical details like bitrate, resolution, and FPS to help you choose.
+    </Info>
+  </Step>
+
+  <Step title="Start the download">
+    Click the **Download** button to begin.
+
+    The download process includes:
+
+    1. **Fragment fetching**: Downloads all video and audio segments
+    2. **Decryption**: If the stream is encrypted (AES-128), segments are decrypted locally
+    3. **Muxing**: FFmpeg.wasm merges audio and video into a single MP4 file
+
+    You can monitor progress in the **Downloads** tab.
+  </Step>
+
+  <Step title="Save your video">
+    When processing completes, your browser will prompt you to save the MP4 file (unless you've disabled the save dialog in Settings).
+
+    Choose a location and filename, then click **Save**.
+
+    Grab a coffee ☕ while ffmpeg.wasm works its magic!
+  </Step>
+</Steps>
+
+## Alternative: Direct URL entry
+
+If you already have the `.m3u8` playlist URL, you can skip automatic detection:
+
+<Steps>
+  <Step title="Open the Direct tab">
+    Click the HLS Downloader icon and switch to the **Direct** tab
+  </Step>
+  <Step title="Paste the playlist URL">
+    Enter or paste the full `.m3u8` URL into the input field and press Enter
+  </Step>
+  <Step title="Proceed with selection">
+    Follow steps 3-6 from the main workflow above to select quality and download
+  </Step>
+</Steps>
+
+## Understanding the UI tabs
+
+HLS Downloader has several tabs to help you manage streams:
+
+<CardGroup cols={2}>
+  <Card title="Sniffer" icon="radar">
+    Lists all automatically detected HLS playlists on the current page with metadata and selection options
+  </Card>
+  <Card title="Direct" icon="link">
+    Manually enter a playlist URL to create a download without automatic sniffing
+  </Card>
+  <Card title="Downloads" icon="download">
+    Monitor active and finished jobs with progress bars, cancel/retry controls, and save options
+  </Card>
+  <Card title="Settings" icon="gear">
+    Adjust download concurrency, retry attempts, and save dialog preferences
+  </Card>
+</CardGroup>
+
+## Troubleshooting common issues
 
 <AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
+  <Accordion title="No playlists detected">
+    If the Sniffer tab is empty:
+
+    - Make sure the video is **actually playing** on the page
+    - Check if the site uses HLS streaming (not all video sites do)
+    - Try refreshing the page and playing the video again
+    - Some sites may use DRM or non-standard streaming protocols
   </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
+
+  <Accordion title="Download fails or gets stuck">
+    If your download fails:
+
+    - Check your internet connection
+    - Try increasing **Fetch attempts** in the Settings tab
+    - Reduce **Concurrency** if you're on a slow connection
+    - Some encrypted streams may not be supported
+  </Accordion>
+
+  <Accordion title="Video plays but audio is missing">
+    Some HLS streams separate video and audio:
+
+    - Make sure you selected both a video track **and** an audio track before downloading
+    - If no audio tracks appear, the stream may be video-only
+  </Accordion>
+
+  <Accordion title="Browser memory issues during muxing">
+    FFmpeg.wasm runs in your browser and uses significant memory:
+
+    - Close other tabs to free up RAM
+    - For very large videos (4K, long duration), your browser may run out of memory
+    - Consider downloading smaller quality variants for very long streams
   </Accordion>
 </AccordionGroup>
 
-### Step 2: Deploy your changes
+## Advanced settings
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+Customize download behavior in the **Settings** tab:
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+- **Concurrency**: Number of parallel fragment downloads (higher = faster, but more network load)
+- **Fetch attempts**: Number of retries for failed fragment downloads (higher = more resilient)
+- **Show save dialog**: Whether to prompt for save location or use default downloads folder
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 3: Go live
-
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+<Warning>
+  Setting concurrency too high may trigger rate limiting on some servers. Start with the default value and adjust if needed.
+</Warning>
 
 ## Next steps
 
-Now that you have your docs running, explore these key features:
-
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card
+    title="Usage guide"
+    icon="book"
+    href="/guide/usage"
+  >
+    Explore all features and advanced workflows
+  </Card>
+  <Card
+    title="Features reference"
+    icon="list"
+    href="/guide/features"
+  >
+    Deep dive into automatic detection, parsing, and muxing
+  </Card>
 </CardGroup>
-
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>

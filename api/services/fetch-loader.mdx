@@ -1,0 +1,283 @@
+---
+title: Fetch loader
+description: HTTP fragment loader with automatic retry and exponential backoff for downloading HLS segments
+---
+
+The Fetch loader service provides resilient HTTP fetching with automatic retry logic and exponential backoff for downloading HLS fragments and playlists.
+
+## Overview
+
+This service handles:
+- Downloading text-based playlists and manifests
+- Downloading binary fragment data as ArrayBuffers
+- Automatic retry with exponential backoff for transient network errors
+- HTTP error detection and propagation
+
+## API
+
+The `FetchLoader` object exports two methods:
+
+```typescript
+export const FetchLoader = {
+  fetchText,
+  fetchArrayBuffer,
+};
+```
+
+## Methods
+
+### fetchText
+
+Fetches a resource as text with automatic retry.
+
+```typescript
+async function fetchText(url: string, attempts: number = 1): Promise<string>
+```
+
+#### Parameters
+
+<ParamField path="url" type="string" required>
+  URL of the resource to fetch
+</ParamField>
+
+<ParamField path="attempts" type="number" default="1">
+  Maximum number of fetch attempts before giving up
+</ParamField>
+
+#### Returns
+
+<ResponseField name="Promise<string>">
+  Promise resolving to the response body as text
+</ResponseField>
+
+#### Behavior
+
+- Uses the Fetch API to retrieve the resource
+- Checks `response.ok` and throws `HttpError` if status indicates failure
+- Retries on network errors (but not HTTP errors)
+- Applies exponential backoff starting at 100ms, increasing by 15% per retry
+
+#### Example
+
+```typescript
+import { FetchLoader } from "./fetch-loader";
+
+// Fetch with 3 retry attempts
+const playlist = await FetchLoader.fetchText(
+  "https://example.com/playlist.m3u8",
+  3
+);
+console.log(playlist);
+```
+
+### fetchArrayBuffer
+
+Fetches a resource as an ArrayBuffer with automatic retry.
+
+```typescript
+async function fetchArrayBuffer(
+  url: string,
+  attempts: number = 1
+): Promise<ArrayBuffer>
+```
+
+#### Parameters
+
+<ParamField path="url" type="string" required>
+  URL of the resource to fetch
+</ParamField>
+
+<ParamField path="attempts" type="number" default="1">
+  Maximum number of fetch attempts before giving up
+</ParamField>
+
+#### Returns
+
+<ResponseField name="Promise<ArrayBuffer>">
+  Promise resolving to the response body as an ArrayBuffer
+</ResponseField>
+
+#### Behavior
+
+- Uses the Fetch API to retrieve the resource
+- Checks `response.ok` and throws `HttpError` if status indicates failure
+- Retries on network errors (but not HTTP errors)
+- Applies exponential backoff starting at 100ms, increasing by 15% per retry
+
+#### Example
+
+```typescript
+import { FetchLoader } from "./fetch-loader";
+
+// Download fragment with retry
+const fragmentData = await FetchLoader.fetchArrayBuffer(
+  "https://example.com/segment0.ts",
+  5
+);
+console.log(fragmentData.byteLength);
+```
+
+## Retry mechanism
+
+The retry logic is implemented in the internal `fetchWithRetry` function:
+
+```typescript
+async function fetchWithRetry<Data>(
+  fetchFn: FetchFn<Data>,
+  attempts: number = 1
+): Promise<Data>
+```
+
+### Retry behavior
+
+<ParamField path="Initial delay" type="100ms">
+  First retry waits 100ms after failure
+</ParamField>
+
+<ParamField path="Backoff multiplier" type="1.15">
+  Each subsequent retry increases the delay by 15%
+</ParamField>
+
+<ParamField path="HTTP errors" type="no retry">
+  HTTP errors (4xx, 5xx) are not retried and throw immediately
+</ParamField>
+
+<ParamField path="Network errors" type="retry">
+  Network failures, timeouts, and other non-HTTP errors trigger retries
+</ParamField>
+
+### Retry timeline example
+
+For `attempts = 5`:
+
+1. Initial attempt fails (network error)
+2. Wait 100ms, retry (fails)
+3. Wait 115ms (100 × 1.15), retry (fails)
+4. Wait 132ms (115 × 1.15), retry (fails)
+5. Wait 152ms (132 × 1.15), retry (succeeds)
+
+<Note>
+  If all retry attempts are exhausted, the last error is thrown to the caller.
+</Note>
+
+## Error handling
+
+### HttpError
+
+Custom error class for HTTP status errors.
+
+```typescript
+class HttpError extends Error {
+  constructor(readonly status: number)
+}
+```
+
+#### Properties
+
+<ResponseField name="status" type="number">
+  HTTP status code (e.g., 404, 500)
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  Always set to `"HttpError"`
+</ResponseField>
+
+<ResponseField name="message" type="string">
+  Error message in format `"HTTP {status}"`
+</ResponseField>
+
+#### Example
+
+```typescript
+try {
+  await FetchLoader.fetchText("https://example.com/missing.m3u8", 3);
+} catch (error) {
+  if (error instanceof Error && error.name === "HttpError") {
+    console.error("HTTP error:", (error as any).status);
+  }
+}
+```
+
+### Error propagation
+
+- **HTTP errors (4xx, 5xx)**: Thrown immediately as `HttpError`, no retries
+- **Network errors**: Retried up to the specified number of attempts
+- **After all retries fail**: The last error is thrown
+- **Invalid attempts parameter**: Throws `"Attempts less then 1"` if `attempts < 1`
+
+<Warning>
+  HTTP errors are considered permanent failures and will not be retried. This includes 404 (Not Found), 403 (Forbidden), and 500 (Internal Server Error) responses.
+</Warning>
+
+## Usage patterns
+
+### Fetching playlists
+
+```typescript
+import { FetchLoader } from "./fetch-loader";
+
+// Master playlist with 3 retries
+const masterPlaylist = await FetchLoader.fetchText(
+  "https://example.com/master.m3u8",
+  3
+);
+
+// Media playlist with 5 retries
+const mediaPlaylist = await FetchLoader.fetchText(
+  "https://example.com/stream.m3u8",
+  5
+);
+```
+
+### Downloading fragments
+
+```typescript
+import { FetchLoader } from "./fetch-loader";
+
+// Download multiple fragments with retry
+const fragmentUrls = [
+  "https://example.com/seg0.ts",
+  "https://example.com/seg1.ts",
+  "https://example.com/seg2.ts",
+];
+
+const fragments = await Promise.all(
+  fragmentUrls.map((url) => FetchLoader.fetchArrayBuffer(url, 5))
+);
+```
+
+### Error handling with retries
+
+```typescript
+import { FetchLoader } from "./fetch-loader";
+
+try {
+  const data = await FetchLoader.fetchArrayBuffer(
+    "https://example.com/segment.ts",
+    5
+  );
+  console.log("Downloaded:", data.byteLength, "bytes");
+} catch (error) {
+  if (error instanceof Error) {
+    if (error.name === "HttpError") {
+      console.error("HTTP error:", (error as any).status);
+    } else {
+      console.error("Network error after retries:", error.message);
+    }
+  }
+}
+```
+
+## Performance considerations
+
+- **Concurrency**: The loader itself does not limit concurrency. Use `Promise.all` with care to avoid overwhelming the server
+- **Retry overhead**: With 5 attempts and exponential backoff, total retry time can exceed 500ms
+- **Memory**: `fetchArrayBuffer` loads the entire response into memory as an ArrayBuffer
+
+<Note>
+  For production use, consider implementing concurrency limits using `p-limit` or similar libraries when downloading many fragments in parallel.
+</Note>
+
+## Source location
+
+`~/workspace/source/src/background/src/services/fetch-loader.ts:14`

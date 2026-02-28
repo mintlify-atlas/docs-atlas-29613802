@@ -1,0 +1,189 @@
+---
+title: Installation
+description: Install HLS Downloader on Chrome, Firefox, Edge, Brave, Arc, or Opera
+---
+
+## Installation overview
+
+HLS Downloader is available for all major browsers. The installation method varies depending on whether your browser has an official store listing or requires manual installation.
+
+<Info>
+  Newer versions (≥ 4.1.2) ship only as ZIP archives. Older versions can still be installed from CRX files (see legacy notes below).
+</Info>
+
+## Official store installations
+
+<Tabs>
+  <Tab title="Firefox">
+    ### Install from Firefox Add-ons
+
+    The easiest way to install HLS Downloader on Firefox is through the official add-ons store:
+
+    1. Visit the [HLS Downloader add-on page](https://addons.mozilla.org/en-US/firefox/addon/hls-downloader/)
+    2. Click **Add to Firefox**
+    3. Confirm the permissions prompt
+    4. You're ready to go!
+
+    ### Manual installation (temporary)
+
+    For testing or development purposes:
+
+    <Steps>
+      <Step title="Download the extension">
+        Get the latest `.xpi` file from the [releases page](https://github.com/puemos/hls-downloader/releases)
+      </Step>
+      <Step title="Open Firefox debugging">
+        Navigate to `about:debugging#/runtime/this-firefox`
+      </Step>
+      <Step title="Load temporary add-on">
+        Click **Load Temporary Add-on...** and select the XPI file
+      </Step>
+    </Steps>
+
+    <Warning>
+      Temporary add-ons are removed when Firefox restarts. For permanent installation, use the official add-ons store.
+    </Warning>
+  </Tab>
+
+  <Tab title="Edge">
+    ### Install from Edge Add-ons
+
+    Microsoft Edge users can install directly from the official store:
+
+    1. Visit the [HLS Downloader page on Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/hls-downloader/ldehhnlpcedapncohebgmghanffggffc)
+    2. Click **Get**
+    3. Confirm the installation
+    4. The extension is now installed!
+  </Tab>
+</Tabs>
+
+## Manual installation (Chromium browsers)
+
+Chrome, Brave, Arc, and Opera require manual installation using the developer mode. All these browsers use the same `.zip` package.
+
+<Tabs>
+  <Tab title="Chrome">
+    <Steps>
+      <Step title="Download the extension">
+        Download `extension-mv3-chrome.zip` from the [latest release](https://github.com/puemos/hls-downloader/releases)
+      </Step>
+      <Step title="Extract the ZIP">
+        Unzip the file to a convenient folder on your computer
+      </Step>
+      <Step title="Open extensions page">
+        Navigate to `chrome://extensions/`
+      </Step>
+      <Step title="Enable developer mode">
+        Toggle **Developer mode** in the top-right corner
+      </Step>
+      <Step title="Load unpacked extension">
+        Click **Load unpacked** and select the extracted folder (the one containing `manifest.json`)
+      </Step>
+      <Step title="Done">
+        HLS Downloader is now installed! 🎉
+      </Step>
+    </Steps>
+
+    <Note>
+      Chrome currently has an experimental MV3 build available from source. See the [Development guide](/development/building) for build instructions.
+    </Note>
+  </Tab>
+
+  <Tab title="Brave">
+    <Steps>
+      <Step title="Download the extension">
+        Download `extension-mv3-chrome.zip` from the [latest release](https://github.com/puemos/hls-downloader/releases)
+      </Step>
+      <Step title="Extract the ZIP">
+        Unzip the file to a convenient folder on your computer
+      </Step>
+      <Step title="Open extensions page">
+        Navigate to `brave://extensions/`
+      </Step>
+      <Step title="Enable developer mode">
+        Toggle **Developer mode** in the top-right corner
+      </Step>
+      <Step title="Load unpacked extension">
+        Click **Load unpacked** and select the extracted folder (the one containing `manifest.json`)
+      </Step>
+      <Step title="Done">
+        HLS Downloader is now installed! 🎉
+      </Step>
+    </Steps>
+  </Tab>
+
+  <Tab title="Arc">
+    <Steps>
+      <Step title="Download the extension">
+        Download `extension-mv3-chrome.zip` from the [latest release](https://github.com/puemos/hls-downloader/releases)
+      </Step>
+      <Step title="Extract the ZIP">
+        Unzip the file to a convenient folder on your computer
+      </Step>
+      <Step title="Open extensions page">
+        Open **Arc Menu → Extensions → Manage Extensions** (or press **Command+T** or **Ctrl+T** and type **Manage Extensions**)
+      </Step>
+      <Step title="Enable developer mode">
+        Toggle **Developer mode** in the top-right corner
+      </Step>
+      <Step title="Load unpacked extension">
+        Click **Load unpacked** and select the extracted folder (the one containing `manifest.json`)
+      </Step>
+      <Step title="Done">
+        HLS Downloader is now installed! 🎉
+      </Step>
+    </Steps>
+  </Tab>
+
+  <Tab title="Opera">
+    <Steps>
+      <Step title="Download the extension">
+        Download `extension-mv3-chrome.zip` from the [latest release](https://github.com/puemos/hls-downloader/releases)
+      </Step>
+      <Step title="Extract the ZIP">
+        Unzip the file to a convenient folder on your computer
+      </Step>
+      <Step title="Open extensions page">
+        Navigate to `opera://extensions/`
+      </Step>
+      <Step title="Enable developer mode">
+        Toggle **Developer mode** in the top-right corner
+      </Step>
+      <Step title="Load unpacked extension">
+        Click **Load unpacked** and select the extracted folder (the one containing `manifest.json`)
+      </Step>
+      <Step title="Done">
+        HLS Downloader is now installed! 🎉
+      </Step>
+    </Steps>
+  </Tab>
+</Tabs>
+
+## Legacy installation (versions < 4.1.2)
+
+<details>
+  <summary>Manual install for older versions using CRX</summary>
+
+  1. Download `hls-downloader.crx` from the corresponding legacy release
+  2. Open `chrome://extensions/` and enable **Developer mode**
+  3. Drag and drop the CRX file onto the extensions page
+  4. Confirm any prompts
+</details>
+
+## Verify installation
+
+After installation, you should see the HLS Downloader icon in your browser toolbar. If you don't see it:
+
+1. Click the puzzle icon (extensions menu) in your toolbar
+2. Find HLS Downloader in the list
+3. Click the pin icon to keep it visible
+
+## Next steps
+
+<Card
+  title="Quickstart guide"
+  icon="rocket"
+  href="/quickstart"
+>
+  Learn how to download your first HLS stream
+</Card>

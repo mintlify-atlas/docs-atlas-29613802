@@ -1,0 +1,227 @@
+---
+title: Development overview
+description: Introduction to the HLS Downloader development environment, tech stack, and project setup
+---
+
+HLS Downloader is built with modern web technologies using a monorepo architecture. This guide introduces the core technologies and helps you set up your development environment.
+
+## Tech stack
+
+The extension leverages a powerful combination of technologies for performance, type safety, and maintainability:
+
+### Core technologies
+
+<CardGroup cols={2}>
+  <Card title="TypeScript" icon="code">
+    Strongly-typed language providing compile-time safety across all packages
+  </Card>
+  <Card title="pnpm workspace" icon="box">
+    Efficient monorepo management with shared dependencies and parallel builds
+  </Card>
+  <Card title="Vite" icon="bolt">
+    Lightning-fast build tool for development and production bundles
+  </Card>
+  <Card title="Vitest" icon="flask">
+    Modern testing framework with built-in coverage reporting
+  </Card>
+</CardGroup>
+
+### Architecture layers
+
+<AccordionGroup>
+  <Accordion title="Core (@hls-downloader/core)">
+    Business logic layer built with:
+    - **Redux** + **Redux Toolkit** for state management
+    - **RxJS** + **redux-observable** for async operations and side effects
+    - **TypeScript** for compile-time type safety
+    
+    All domain logic lives here as pure functions and use cases.
+  </Accordion>
+
+  <Accordion title="Background (@hls-downloader/background)">
+    Extension background script that:
+    - Initializes the Redux store
+    - Wires services like `IndexedDBFS`, `FetchLoader`, and `M3u8Parser`
+    - Integrates **ffmpeg.wasm** for local video merging
+    - Handles extension lifecycle events
+  </Accordion>
+
+  <Accordion title="Popup (@hls-downloader/popup)">
+    React-based user interface:
+    - **React 18** for component architecture
+    - **React Router** for navigation
+    - **react-redux** for store connection
+    - **Tailwind CSS** for styling
+    - **Storybook** for component development
+  </Accordion>
+
+  <Accordion title="Design System (@hls-downloader/design-system)">
+    Shared UI component library:
+    - **Radix UI** primitives for accessible components
+    - **Tailwind CSS** + **tailwindcss-animate** for styling
+    - **Lucide React** icons
+    - Reusable components consumed by the popup
+  </Accordion>
+
+  <Accordion title="Assets">
+    Static resources:
+    - Extension manifests (MV2 and MV3)
+    - Icons in multiple sizes
+    - FFmpeg WebAssembly files
+  </Accordion>
+</AccordionGroup>
+
+## Prerequisites
+
+Before you begin, ensure you have the following installed:
+
+<Steps>
+  <Step title="Node.js 20+">
+    Download from [nodejs.org](https://nodejs.org). Includes Corepack for managing package managers.
+    
+    ```bash
+    node --version  # should be 20.0.0 or higher
+    ```
+  </Step>
+
+  <Step title="Enable Corepack">
+    Corepack manages the pinned pnpm version automatically:
+    
+    ```bash
+    corepack enable
+    corepack prepare pnpm@10.11.0 --activate
+    ```
+  </Step>
+
+  <Step title="zip command">
+    Required for creating extension archives. Usually pre-installed on macOS and Linux.
+    
+    On Windows, install via [Git for Windows](https://git-scm.com/download/win) or use WSL.
+  </Step>
+</Steps>
+
+## Quick start
+
+<Steps>
+  <Step title="Clone the repository">
+    ```bash
+    git clone https://github.com/puemos/hls-downloader.git
+    cd hls-downloader
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    ```bash
+    pnpm install --frozen-lockfile
+    ```
+    
+    <Note>
+      The `--frozen-lockfile` flag ensures you install exact dependency versions matching the lock file.
+    </Note>
+  </Step>
+
+  <Step title="Build the extension">
+    ```bash
+    pnpm run build
+    ```
+    
+    This creates:
+    - `dist/` directory with extension files
+    - `extension-chrome.zip` for Chromium browsers
+    - `extension-firefox.xpi` for Firefox
+  </Step>
+
+  <Step title="Clean up artifacts">
+    ```bash
+    pnpm run clean
+    ```
+    
+    <Warning>
+      Never commit build artifacts (`dist/`, `*.zip`, `*.xpi`). They're listed in `.gitignore`.
+    </Warning>
+  </Step>
+</Steps>
+
+## Manifest versions
+
+HLS Downloader supports both Manifest V2 and V3:
+
+<Info>
+  **Manifest V2 (default)**: Used for Firefox and legacy Chromium workflows. Supports background pages.
+  
+  **Manifest V3**: Required for modern Chromium browsers (Chrome, Edge, Brave, Arc). Uses service workers and offscreen documents.
+</Info>
+
+The default build targets MV2. To build for MV3:
+
+```bash
+MV_TARGET=mv3 pnpm run build
+```
+
+See the [Building](/development/building) guide for detailed build commands and variants.
+
+## Project structure
+
+The monorepo is organized as a pnpm workspace:
+
+```text
+hls-downloader/
+├── src/
+│   ├── core/              # Business logic & Redux store
+│   │   ├── src/
+│   │   │   ├── controllers/  # Redux epics & orchestration
+│   │   │   ├── entities/     # Domain models
+│   │   │   ├── services/     # Service interfaces
+│   │   │   ├── store/        # Redux slices & reducers
+│   │   │   ├── use-cases/    # Business operations
+│   │   │   └── utils/        # Helper functions
+│   │   └── lib/           # Generated TypeScript output
+│   │
+│   ├── background/        # Extension background script
+│   │   └── src/
+│   │       ├── listeners/    # Event handlers
+│   │       └── services/     # Service implementations
+│   │
+│   ├── popup/             # React UI
+│   │   ├── src/
+│   │   │   ├── components/   # React components
+│   │   │   └── modules/      # Feature modules
+│   │   └── .storybook/    # Storybook configuration
+│   │
+│   ├── design-system/     # UI component library
+│   │   └── src/
+│   │       ├── components/   # Reusable components
+│   │       ├── hooks/        # Custom React hooks
+│   │       └── lib/          # Utilities
+│   │
+│   └── assets/            # Static resources
+│       └── assets/
+│           ├── icons/        # Extension icons
+│           └── ffmpeg/       # FFmpeg WebAssembly files
+│
+├── scripts/               # Build and utility scripts
+├── package.json           # Root workspace configuration
+├── pnpm-workspace.yaml    # Workspace definition
+└── tsconfig.json          # TypeScript configuration
+```
+
+<Note>
+  The `src/core/lib` directory is generated by TypeScript compilation. Never edit it directly - always modify files in `src/core/src`.
+</Note>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Architecture" icon="sitemap" href="/development/architecture">
+    Learn about clean architecture patterns and package boundaries
+  </Card>
+  <Card title="Building" icon="hammer" href="/development/building">
+    Explore build commands, variants, and watch mode
+  </Card>
+  <Card title="Testing" icon="vial" href="/development/testing">
+    Run tests and generate coverage reports
+  </Card>
+  <Card title="Contributing" icon="code-pull-request" href="/development/contributing">
+    Guidelines for submitting pull requests
+  </Card>
+</CardGroup>

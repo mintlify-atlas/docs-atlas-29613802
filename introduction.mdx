@@ -1,0 +1,98 @@
+---
+title: HLS Downloader
+description: Capture and download HTTP Live Streams straight from your browser. Free, open source, and MIT licensed.
+---
+
+<img
+  className="block dark:hidden"
+  src="/images/hero-light.svg"
+  alt="HLS Downloader Hero"
+/>
+<img
+  className="hidden dark:block"
+  src="/images/hero-dark.svg"
+  alt="HLS Downloader Hero"
+/>
+
+## What is HLS Downloader?
+
+HLS Downloader is a powerful browser extension that captures and downloads [HTTP Live Streams (HLS)](https://en.wikipedia.org/wiki/HTTP_Live_Streaming) directly from your browser. Whether you're watching videos in 240p or 4K, HLS Downloader automatically detects streams, lets you choose your preferred quality and audio track, and merges everything locally using WebAssembly-powered FFmpeg.
+
+**100% local processing** means your files never leave your device. Everything happens in your browser, keeping your downloads completely private.
+
+## Key features
+
+<CardGroup cols={2}>
+  <Card
+    title="Automatic stream discovery"
+    icon="radar"
+  >
+    Detects HLS playlists the moment you open a page. No DevTools sniffing required.
+  </Card>
+  <Card
+    title="Fine-grained quality control"
+    icon="sliders"
+  >
+    Pick any combination of video resolution (240p to 4K) and audio language or bitrate before downloading.
+  </Card>
+  <Card
+    title="100% local merge with ffmpeg.wasm"
+    icon="shield-check"
+  >
+    WebAssembly-powered FFmpeg runs inside your browser tab, muxing audio and video into a single MP4. Nothing is uploaded.
+  </Card>
+  <Card
+    title="Works everywhere you browse"
+    icon="browser"
+  >
+    Verified on Firefox, Edge, Chrome, Brave, Arc, and other Chromium-based browsers across Windows, macOS, and Linux.
+  </Card>
+</CardGroup>
+
+## How it works
+
+<Steps>
+  <Step title="Browse and play">
+    Navigate to any page with an HLS video and start playback. HLS Downloader automatically detects available streams.
+  </Step>
+  <Step title="Select your stream">
+    Click the extension icon to see detected playlists in the Sniffer tab, then choose the one you want.
+  </Step>
+  <Step title="Choose quality and audio">
+    Pick your preferred video resolution and audio track from the available options.
+  </Step>
+  <Step title="Download and merge">
+    Press Download and let ffmpeg.wasm merge everything locally. Your browser prompts you to save the final MP4.
+  </Step>
+</Steps>
+
+## Open source and privacy-focused
+
+HLS Downloader is:
+
+- **Free**: No subscriptions, no paywalls
+- **Open source**: MIT licensed on [GitHub](https://github.com/puemos/hls-downloader)
+- **Privacy-first**: All processing happens locally in your browser
+
+<Note>
+  This extension is designed for downloading video content you own or have authorization to access. **Do not use this tool for downloading copyrighted content without permission.** Users are solely responsible for their actions.
+</Note>
+
+## Ready to get started?
+
+<CardGroup cols={2}>
+  <Card
+    title="Installation"
+    icon="download"
+    href="/installation"
+  >
+    Install HLS Downloader on your browser
+  </Card>
+  <Card
+    title="Quickstart"
+    icon="rocket"
+    href="/quickstart"
+  >
+    Download your first HLS stream in minutes
+  </Card>
+</CardGroup>

@@ -1,0 +1,393 @@
+---
+title: Popup
+description: React user interface for interacting with playlists and downloads
+---
+
+The popup is the main user interface for HLS Downloader. It provides a 500x600px React application that allows users to browse detected playlists, select quality levels, and manage downloads.
+
+## Package information
+
+<ParamField path="Package" type="string">
+  `@hls-downloader/popup`
+</ParamField>
+
+<ParamField path="Location" type="string">
+  `src/popup/src/`
+</ParamField>
+
+<ParamField path="Entry point" type="string">
+  `src/popup/src/index.tsx`
+</ParamField>
+
+## Application structure
+
+### App component
+
+Root application component that sets up the theme and router.
+
+**Location:** `src/popup/src/App.tsx:5`
+
+```tsx
+import React from "react";
+import RouterModule from "./modules/Navbar/RouterModule";
+import { useTheme } from "@hls-downloader/design-system";
+
+function App() {
+  useTheme();
+  return (
+    <div
+      id="hls-downloader-ext"
+      className="w-[500px] h-[600px] transition-all pt-4 font-sans antialiased"
+    >
+      <RouterModule></RouterModule>
+    </div>
+  );
+}
+```
+
+<Note>
+  The popup has fixed dimensions of 500x600 pixels and uses the design system's theme hook.
+</Note>
+
+## Modules
+
+The popup is organized into feature modules located in `src/popup/src/modules/`.
+
+### Sniffer module
+
+**Location:** `src/popup/src/modules/Sniffer/`
+
+Displays detected HLS playlists from the current browsing session.
+
+#### SnifferView props
+
+**Location:** `src/popup/src/modules/Sniffer/SnifferView.tsx:39`
+
+<ParamField path="playlists" type="Playlist[]">
+  Array of detected playlists
+</ParamField>
+
+<ParamField path="currentPlaylistId" type="string | undefined">
+  ID of the currently selected playlist
+</ParamField>
+
+<ParamField path="currentPlaylist" type="Playlist | null">
+  Full playlist object for the selected playlist
+</ParamField>
+
+<ParamField path="currentPlaylistStatus" type="PlaylistStatus | null">
+  Loading/ready status of the current playlist
+</ParamField>
+
+<ParamField path="filter" type="string">
+  Filter string for playlist search
+</ParamField>
+
+<ParamField path="clearPlaylists" type="() => void">
+  Callback to clear all detected playlists
+</ParamField>
+
+<ParamField path="copyPlaylistsToClipboard" type="() => void">
+  Callback to copy playlist URLs to clipboard
+</ParamField>
+
+<ParamField path="setFilter" type="(filter: string) => void">
+  Update the filter string
+</ParamField>
+
+<ParamField path="setCurrentPlaylistId" type="(playlistId?: string) => void">
+  Select a playlist by ID
+</ParamField>
+
+<ParamField path="directURI" type="string">
+  Manual playlist URL input
+</ParamField>
+
+<ParamField path="setDirectURI" type="(uri: string) => void">
+  Update the direct URI input
+</ParamField>
+
+<ParamField path="addDirectPlaylist" type="() => void">
+  Add a playlist from the direct URI input
+</ParamField>
+
+<ParamField path="expandedPlaylists" type="string[]">
+  Array of expanded playlist IDs
+</ParamField>
+
+<ParamField path="toggleExpandedPlaylist" type="(id: string) => void">
+  Toggle playlist expansion state
+</ParamField>
+
+#### Key features
+
+<CardGroup cols={2}>
+  <Card title="Direct URL input" icon="link">
+    Users can manually paste m3u8 URLs to add playlists
+  </Card>
+  <Card title="Playlist filtering" icon="filter">
+    Search/filter detected playlists by title or URL
+  </Card>
+  <Card title="Animated transitions" icon="wand-magic-sparkles">
+    GSAP-powered animations for smooth list/detail transitions
+  </Card>
+  <Card title="Expandable rows" icon="chevron-down">
+    Accordion-style playlist rows with details
+  </Card>
+</CardGroup>
+
+```tsx Example: Playlist row structure
+<Card className="mb-2 w-full">
+  <button onClick={onToggle}>
+    <ChevronDown />
+    <div>{playlist.pageTitle}</div>
+    <div>{new Date(playlist.createdAt).toLocaleTimeString()}</div>
+  </button>
+  <div className="details">
+    <Button onClick={onOpen}>Open</Button>
+    <Button onClick={copyUrl}>Copy URL</Button>
+  </div>
+</Card>
+```
+
+### Playlist module
+
+**Location:** `src/popup/src/modules/Playlist/`
+
+Displays quality/track selection for a specific playlist.
+
+#### PlaylistView props
+
+**Location:** `src/popup/src/modules/Playlist/PlaylistView.tsx:31`
+
+<ParamField path="status" type="PlaylistStatus | null">
+  Current status: `fetching`, `ready`, or `error`
+</ParamField>
+
+<ParamField path="videoLevels" type="Level[]">
+  Available video quality levels
+</ParamField>
+
+<ParamField path="audioLevels" type="Level[]">
+  Available audio tracks
+</ParamField>
+
+<ParamField path="subtitleLevels" type="Level[]">
+  Available subtitle tracks
+</ParamField>
+
+<ParamField path="selectedVideoId" type="string">
+  ID of selected video quality
+</ParamField>
+
+<ParamField path="selectedAudioId" type="string">
+  ID of selected audio track
+</ParamField>
+
+<ParamField path="selectedSubtitleId" type="string">
+  ID of selected subtitle track
+</ParamField>
+
+<ParamField path="onSelectVideo" type="(id: string) => void">
+  Callback when video quality is selected
+</ParamField>
+
+<ParamField path="onSelectAudio" type="(id: string) => void">
+  Callback when audio track is selected
+</ParamField>
+
+<ParamField path="onSelectSubtitle" type="(id: string) => void">
+  Callback when subtitle track is selected
+</ParamField>
+
+<ParamField path="onDownload" type="() => void">
+  Callback to start download
+</ParamField>
+
+<ParamField path="canDownload" type="boolean">
+  Whether download button should be enabled
+</ParamField>
+
+<ParamField path="encryptionSummaries" type="array">
+  Encryption status for each track
+</ParamField>
+
+<ParamField path="inspectionPending" type="boolean">
+  Whether encryption inspection is in progress
+</ParamField>
+
+<ParamField path="encryptionBlocked" type="boolean">
+  Whether unsupported encryption is blocking download
+</ParamField>
+
+#### Track detail formatting
+
+**Location:** `src/popup/src/modules/Playlist/PlaylistView.tsx:94`
+
+The component formats track details for display:
+
+```tsx Video details
+function getVideoDetails(item: Level) {
+  return [
+    item.width && item.height ? `${item.width}×${item.height}` : undefined,
+    item.bitrate ? `${(item.bitrate / 1024 / 1024).toFixed(1)} mbps` : undefined,
+    item.fps ? `${item.fps} fps` : undefined,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+```
+
+```tsx Audio details
+function getAudioDetails(item: Level) {
+  return [
+    item.language,
+    item.name && item.name !== item.language ? item.name : undefined,
+    item.channels ? `${item.channels}ch` : undefined,
+    item.bitrate ? `${(item.bitrate / 1024 / 1024).toFixed(1)} mbps` : undefined,
+    item.isDefault ? "default" : undefined,
+    item.autoSelect ? "auto" : undefined,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+```
+
+### Downloads module
+
+**Location:** `src/popup/src/modules/Downloads/`
+
+Displays active and completed download jobs.
+
+#### DownloadsView props
+
+**Location:** `src/popup/src/modules/Downloads/DownloadsView.tsx:18`
+
+<ParamField path="jobs" type="Job[]">
+  Array of download jobs
+</ParamField>
+
+<ParamField path="hasJobs" type="boolean">
+  Whether any jobs exist
+</ParamField>
+
+<ParamField path="showFilterInput" type="boolean">
+  Whether to show the filter input
+</ParamField>
+
+<ParamField path="currentJobId" type="string | undefined">
+  ID of the currently selected job
+</ParamField>
+
+<ParamField path="filter" type="string">
+  Filter string for job search
+</ParamField>
+
+<ParamField path="setCurrentJobId" type="(jobId?: string) => void">
+  Select a job by ID
+</ParamField>
+
+<ParamField path="setFilter" type="(filter: string) => void">
+  Update the filter string
+</ParamField>
+
+### Settings module
+
+**Location:** `src/popup/src/modules/Settings/`
+
+Provides user configuration options.
+
+### About module
+
+**Location:** `src/popup/src/modules/About/`
+
+Displays version information and links.
+
+### Router module
+
+**Location:** `src/popup/src/modules/Navbar/`
+
+Handles navigation between modules using React Router.
+
+## State management
+
+The popup uses Redux for state management via `webext-redux`, which synchronizes state with the background script.
+
+```tsx
+import { Provider } from "react-redux";
+import { Store } from "webext-redux";
+
+const store = new Store();
+
+<Provider store={store}>
+  <App />
+</Provider>
+```
+
+## Animations
+
+**Library:** GSAP 3.13.0
+
+The popup uses GSAP for smooth animations, particularly in the Sniffer module for transitioning between list and detail views.
+
+**Location:** `src/popup/src/modules/Sniffer/SnifferView.tsx:78`
+
+```tsx
+useLayoutEffect(() => {
+  const tl = gsap.timeline();
+  
+  if (currentPlaylistId) {
+    tl.set(listEl, { display: "none", opacity: 0 })
+      .set(detailEl, { display: "block", x: 32, opacity: 0 })
+      .to(detailEl, {
+        x: 0,
+        opacity: 1,
+        duration: 0.28,
+        ease: "power2.out",
+      });
+  }
+  
+  return () => tl.kill();
+}, [currentPlaylistId]);
+```
+
+## Dependencies
+
+- **React 18.3.1** - UI library
+- **React Router 6.10.0** - Navigation
+- **Redux Toolkit** - State management
+- **webext-redux 2.1.9** - Redux bridge for extensions
+- **GSAP 3.13.0** - Animation library
+- **HLS.js 1.6.15** - HLS playlist parsing
+- **Lucide React 0.137.0** - Icons
+- **@hls-downloader/design-system** - UI components
+- **@hls-downloader/core** - Business logic
+
+## Development
+
+<Tabs>
+  <Tab title="Build">
+    ```bash
+    pnpm --filter ./src/popup run build
+    ```
+  </Tab>
+  <Tab title="Watch mode">
+    ```bash
+    pnpm --filter ./src/popup run dev
+    ```
+  </Tab>
+  <Tab title="Storybook">
+    ```bash
+    pnpm --filter ./src/popup run storybook
+    ```
+  </Tab>
+  <Tab title="Test">
+    ```bash
+    pnpm test:popup
+    ```
+  </Tab>
+</Tabs>
+
+<Note>
+  Reuse components from `@hls-downloader/design-system` for consistent styling. Use two-space indentation.
+</Note>

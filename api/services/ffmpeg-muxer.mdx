@@ -1,0 +1,176 @@
+---
+title: FFmpeg muxer
+description: FFmpeg WebAssembly integration for muxing video, audio, and subtitle streams into MP4 or MKV containers
+---
+
+The FFmpeg muxer service provides WebAssembly-based media muxing capabilities to combine separate video, audio, and subtitle streams into a single container file.
+
+## Overview
+
+This service wraps `@ffmpeg/ffmpeg` to:
+- Mux video and audio streams into MP4 containers
+- Embed WebVTT subtitles into MKV containers
+- Handle stream synchronization and codec configuration
+- Perform automatic cleanup of temporary files
+
+## Types
+
+### MuxRequest
+
+Configuration object for the muxing operation.
+
+<ParamField path="ffmpeg" type="FFmpeg" required>
+  FFmpeg instance to use for muxing operations
+</ParamField>
+
+<ParamField path="outputFileName" type="string" required>
+  Name of the output file (e.g., "output.mp4" or "output.mkv")
+</ParamField>
+
+<ParamField path="videoBlob" type="Blob">
+  Video stream data as a Blob. If omitted, only audio will be muxed
+</ParamField>
+
+<ParamField path="audioBlob" type="Blob">
+  Audio stream data as a Blob. If omitted, only video will be muxed
+</ParamField>
+
+<ParamField path="subtitleText" type="string">
+  WebVTT subtitle content as a string. When provided, output will be MKV format
+</ParamField>
+
+<ParamField path="subtitleLanguage" type="string">
+  ISO 639 language code for subtitle track (e.g., "en", "es"). Defaults to "und" (undetermined)
+</ParamField>
+
+### MuxResult
+
+Result of the muxing operation.
+
+<ResponseField name="blob" type="Blob">
+  The muxed media file as a Blob
+</ResponseField>
+
+<ResponseField name="mime" type="string">
+  MIME type of the output file. Either "video/mp4" or "video/x-matroska" (MKV)
+</ResponseField>
+
+## Methods
+
+### muxStreams
+
+Muxes video, audio, and subtitle streams into a single container file.
+
+```typescript
+async function muxStreams({
+  ffmpeg,
+  outputFileName,
+  videoBlob,
+  audioBlob,
+  subtitleText,
+  subtitleLanguage,
+}: MuxRequest): Promise<MuxResult>
+```
+
+#### Parameters
+
+<ParamField path="request" type="MuxRequest" required>
+  Mux configuration object
+</ParamField>
+
+#### Returns
+
+<ResponseField name="Promise<MuxResult>">
+  Promise resolving to the muxed file blob and MIME type
+</ResponseField>
+
+#### Behavior
+
+**File handling:**
+- Writes input streams to FFmpeg's virtual filesystem as `video.ts`, `audio.ts`, and `subtitles.vtt`
+- Reads the output file after muxing completes
+- Automatically cleans up temporary files on both success and failure
+
+**Stream mapping:**
+- Video + Audio: Maps both streams with `-map 0:v:0 -map 1:a:0`, copies codecs, applies AAC ADTS to ASC bitstream filter
+- Video only: Maps video stream with `-map 0:v:0`, copies video codec
+- Audio only: Maps audio stream, re-encodes to AAC at 192kbps with resampling to fix timing
+
+**Subtitle handling:**
+- Subtitles are only supported with MKV containers (`video/x-matroska`)
+- WebVTT format is used for subtitle encoding
+- Language metadata is added to the subtitle track
+
+**Error handling:**
+- Throws `"No media to mux"` if neither video nor audio blob is provided
+- Performs best-effort cleanup of temporary files even on failure
+
+#### Example
+
+```typescript
+import { FFmpeg } from "@ffmpeg/ffmpeg";
+import { muxStreams } from "./ffmpeg-muxer";
+
+const ffmpeg = new FFmpeg();
+await ffmpeg.load();
+
+const result = await muxStreams({
+  ffmpeg,
+  outputFileName: "output.mp4",
+  videoBlob: new Blob([videoData]),
+  audioBlob: new Blob([audioData]),
+});
+
+const url = URL.createObjectURL(result.blob);
+```
+
+<Note>
+  The `-shortest` flag is always applied to prevent the output from extending beyond the shortest input stream.
+</Note>
+
+<Warning>
+  When including subtitles, the output format must be MKV. MP4 containers do not support embedded WebVTT subtitles.
+</Warning>
+
+## FFmpeg command examples
+
+### Video + audio muxing
+
+```bash
+ffmpeg -y \
+  -i video.ts \
+  -i audio.ts \
+  -map 0:v:0 -map 1:a:0 \
+  -c:v copy -c:a copy \
+  -bsf:a aac_adtstoasc \
+  -shortest output.mp4
+```
+
+### Audio-only with resampling
+
+```bash
+ffmpeg -y \
+  -i audio.ts \
+  -map 0:a:0 \
+  -c:a aac -b:a 192k \
+  -af aresample=async=1:first_pts=0 \
+  -shortest output.mp4
+```
+
+### Video + audio + subtitles
+
+```bash
+ffmpeg -y \
+  -i video.ts \
+  -i audio.ts \
+  -i subtitles.vtt \
+  -map 0:v:0 -map 1:a:0 -map 2:s:0 \
+  -c:v copy -c:a copy -c:s webvtt \
+  -bsf:a aac_adtstoasc \
+  -metadata:s:s:0 language=en \
+  -shortest output.mkv
+```
+
+## Source location
+
+`~/workspace/source/src/background/src/services/ffmpeg-muxer.ts:26`

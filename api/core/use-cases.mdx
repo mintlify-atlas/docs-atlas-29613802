@@ -1,0 +1,415 @@
+---
+title: Use cases
+description: Business logic functions for HLS download operations in @hls-downloader/core
+---
+
+## Overview
+
+Use cases are factory functions that encapsulate specific business operations. Each factory accepts service dependencies and returns an async function that executes the operation. This pattern enables dependency injection and testability.
+
+## Factory pattern
+
+All use cases follow this pattern:
+
+```typescript
+export const useCaseFactory = (dependencies) => {
+  const run = async (...params): Promise<Result> => {
+    // Implementation
+  };
+  return run;
+};
+```
+
+## Fragment operations
+
+### downloadSingleFactory
+
+Downloads a single media fragment from the network.
+
+<ParamField path="loader" type="ILoader" required>
+  Network loader service for fetching data
+</ParamField>
+
+**Returns**: `(fragment: Fragment, fetchAttempts: number) => Promise<ArrayBuffer>`
+
+<CodeGroup>
+```typescript Signature
+export const downloadSingleFactory = (loader: ILoader) => {
+  const run = async (
+    fragment: Fragment,
+    fetchAttempts: number
+  ): Promise<ArrayBuffer> => {
+    const { data } = await fetchWithFallback(
+      fragment.uri,
+      fragment.fallbackUri,
+      fetchAttempts,
+      loader.fetchArrayBuffer
+    );
+    return data;
+  };
+  return run;
+};
+```
+
+```typescript Usage
+const downloadSingle = downloadSingleFactory(loader);
+const fragmentData = await downloadSingle(fragment, 100);
+```
+</CodeGroup>
+
+**Parameters**:
+- `fragment`: Fragment object with URI and fallback URI
+- `fetchAttempts`: Maximum number of retry attempts
+
+---
+
+### decryptSingleFragmentFactory
+
+Decrypts an encrypted media fragment using AES encryption keys.
+
+<ParamField path="loader" type="ILoader" required>
+  Network loader service for fetching encryption keys
+</ParamField>
+
+<ParamField path="decryptor" type="IDecryptor" required>
+  Decryption service for AES operations
+</ParamField>
+
+**Returns**: `(key: Key, data: ArrayBuffer, fetchAttempts: number) => Promise<ArrayBuffer>`
+
+<CodeGroup>
+```typescript Signature
+export const decryptSingleFragmentFactory = (
+  loader: ILoader,
+  decryptor: IDecryptor
+) => {
+  const run = async (
+    key: Key,
+    data: ArrayBuffer,
+    fetchAttempts: number
+  ): Promise<ArrayBuffer> => {
+    if (!key.uri || !key.iv) {
+      return data;
+    }
+    const { data: keyArrayBuffer } = await fetchWithFallback(
+      key.uri,
+      key.fallbackUri,
+      fetchAttempts,
+      loader.fetchArrayBuffer
+    );
+    const decryptedData = await decryptor.decrypt(data, keyArrayBuffer, key.iv);
+    return decryptedData;
+  };
+  return run;
+};
+```
+
+```typescript Usage
+const decryptFragment = decryptSingleFragmentFactory(loader, decryptor);
+const decrypted = await decryptFragment(key, encryptedData, 100);
+```
+</CodeGroup>
+
+<Note>
+  If the fragment has no encryption key, the original data is returned unchanged.
+</Note>
+
+---
+
+### getFragmentsDetailsFactory
+
+Parses a level playlist and extracts all fragment URIs with encryption details.
+
+<ParamField path="loader" type="ILoader" required>
+  Network loader for fetching playlist text
+</ParamField>
+
+<ParamField path="parser" type="IParser" required>
+  M3U8 parser service
+</ParamField>
+
+**Returns**: `(playlist: Level, fetchAttempts: number, options?: GetFragmentsDetailsOptions) => Promise<Fragment[]>`
+
+<CodeGroup>
+```typescript Signature
+export interface GetFragmentsDetailsOptions {
+  baseUri?: string;
+}
+
+export const getFragmentsDetailsFactory = (
+  loader: ILoader,
+  parser: IParser
+) => {
+  const run = async (
+    playlist: Level,
+    fetchAttempts: number,
+    options: GetFragmentsDetailsOptions = {}
+  ): Promise<Fragment[]> => {
+    const baseUri = options.baseUri ?? playlist.playlistID ?? playlist.uri;
+    const primaryPlaylistUri = appendQueryParams(baseUri, playlist.uri);
+    const fallbackPlaylistUri =
+      primaryPlaylistUri !== playlist.uri ? playlist.uri : null;
+
+    const { uri: usedPlaylistUri, data: levelPlaylistText } =
+      await fetchWithFallback(
+        primaryPlaylistUri,
+        fallbackPlaylistUri,
+        fetchAttempts,
+        loader.fetchText
+      );
+    const fragments = parser.parseLevelPlaylist(
+      levelPlaylistText,
+      usedPlaylistUri
+    );
+
+    return fragments.map((fragment) => {
+      const primaryUri = appendQueryParams(baseUri, fragment.uri);
+      const fallbackUri = primaryUri !== fragment.uri ? fragment.uri : null;
+      const keyPrimaryUri = fragment.key.uri
+        ? appendQueryParams(baseUri, fragment.key.uri)
+        : fragment.key.uri;
+      const keyFallbackUri =
+        fragment.key.uri && keyPrimaryUri !== fragment.key.uri
+          ? fragment.key.uri
+          : null;
+
+      return new Fragment(
+        new Key(keyPrimaryUri, fragment.key.iv, keyFallbackUri),
+        primaryUri,
+        fragment.index,
+        fallbackUri
+      );
+    });
+  };
+  return run;
+};
+```
+
+```typescript Usage
+const getFragments = getFragmentsDetailsFactory(loader, parser);
+const fragments = await getFragments(level, 100, { baseUri: playlist.uri });
+```
+</CodeGroup>
+
+## Playlist operations
+
+### getLevelsFactory
+
+Fetches and parses a master playlist to extract available quality levels and tracks.
+
+<ParamField path="loader" type="ILoader" required>
+  Network loader for fetching playlist
+</ParamField>
+
+<ParamField path="parser" type="IParser" required>
+  M3U8 parser service
+</ParamField>
+
+**Returns**: `(masterPlaylistURI: string, fetchAttempts: number) => Promise<Level[]>`
+
+<CodeGroup>
+```typescript Signature
+export const getLevelsFactory = (loader: ILoader, parser: IParser) => {
+  const run = async (
+    masterPlaylistURI: string,
+    fetchAttempts: number
+  ): Promise<Level[]> => {
+    try {
+      const masterPlaylistText = await loader.fetchText(
+        masterPlaylistURI,
+        fetchAttempts
+      );
+      return parser.parseMasterPlaylist(masterPlaylistText, masterPlaylistURI);
+    } catch (error) {
+      throw Error("LevelManifest");
+    }
+  };
+  return run;
+};
+```
+
+```typescript Usage
+const getLevels = getLevelsFactory(loader, parser);
+const levels = await getLevels('https://example.com/master.m3u8', 100);
+```
+</CodeGroup>
+
+## Bucket operations
+
+Buckets are temporary storage containers for downloaded fragments before they're merged.
+
+### createBucketFactory
+
+Creates a new bucket to store video and audio fragments.
+
+<ParamField path="fs" type="IFS" required>
+  File system service
+</ParamField>
+
+**Returns**: `(bucketID: string, videoLength: number, audioLength: number) => Promise<void>`
+
+<CodeGroup>
+```typescript Signature
+export const createBucketFactory = (fs: IFS) => {
+  const run = async (
+    bucketID: string,
+    videoLength: number,
+    audioLength: number
+  ): Promise<void> => {
+    await fs.createBucket(bucketID, videoLength, audioLength);
+  };
+  return run;
+};
+```
+
+```typescript Usage
+const createBucket = createBucketFactory(fs);
+await createBucket('job-123', 150, 150);
+```
+</CodeGroup>
+
+---
+
+### writeToBucketFactory
+
+Writes a downloaded and decrypted fragment to a bucket at a specific index.
+
+<ParamField path="fs" type="IFS" required>
+  File system service
+</ParamField>
+
+**Returns**: `(bucketID: string, index: number, data: ArrayBuffer) => Promise<void>`
+
+<CodeGroup>
+```typescript Signature
+export const writeToBucketFactory = (fs: IFS) => {
+  const run = async (
+    bucketID: string,
+    index: number,
+    data: ArrayBuffer
+  ): Promise<void> => {
+    const bucket = await fs.getBucket(bucketID);
+    await bucket.write(index, data);
+  };
+  return run;
+};
+```
+
+```typescript Usage
+const writeToBucket = writeToBucketFactory(fs);
+await writeToBucket('job-123', 0, fragmentData);
+```
+</CodeGroup>
+
+## Subtitle operations
+
+### downloadSubtitleTrackFactory
+
+Downloads a complete subtitle track and saves it as a WebVTT file.
+
+<ParamField path="loader" type="ILoader" required>
+  Network loader for fetching subtitle data
+</ParamField>
+
+<ParamField path="parser" type="IParser" required>
+  M3U8 parser service
+</ParamField>
+
+<ParamField path="fs" type="IFS" required>
+  File system service for saving files
+</ParamField>
+
+**Returns**: `(level: Level, playlist: Playlist, fetchAttempts: number, dialog: boolean, options?: { baseUri?: string }) => Promise<string>`
+
+<CodeGroup>
+```typescript Signature
+export const downloadSubtitleTrackFactory = (
+  loader: ILoader,
+  parser: IParser,
+  fs: IFS
+) => {
+  const run = async (
+    level: Level,
+    playlist: Playlist,
+    fetchAttempts: number,
+    dialog: boolean,
+    options: { baseUri?: string } = {}
+  ): Promise<string> => {
+    const baseUri = options.baseUri ?? playlist.uri;
+    const fragments = await getFragmentsDetailsFactory(loader, parser)(
+      level,
+      fetchAttempts,
+      { baseUri }
+    );
+
+    const hasFragments = fragments.length > 0;
+    const textParts: string[] = [];
+
+    if (hasFragments) {
+      for (const fragment of fragments) {
+        const { data: fragmentText } = await fetchWithFallback(
+          fragment.uri,
+          fragment.fallbackUri,
+          fetchAttempts,
+          loader.fetchText
+        );
+        textParts.push(fragmentText.trim());
+      }
+    } else {
+      const levelUri = appendQueryParams(baseUri, level.uri);
+      const { data: subtitleText } = await fetchWithFallback(
+        levelUri,
+        level.uri,
+        fetchAttempts,
+        loader.fetchText
+      );
+      textParts.push(subtitleText.trim());
+    }
+
+    const fileName = generateSubtitleFileName()(playlist, level);
+    const link = URL.createObjectURL(
+      new Blob([textParts.join("\n\n")], { type: "text/vtt" })
+    );
+
+    try {
+      await fs.saveAs(fileName, link, { dialog });
+    } finally {
+      URL.revokeObjectURL(link);
+    }
+    return fileName;
+  };
+
+  return run;
+};
+```
+
+```typescript Usage
+const downloadSubtitle = downloadSubtitleTrackFactory(loader, parser, fs);
+const filename = await downloadSubtitle(subtitleLevel, playlist, 100, true);
+```
+</CodeGroup>
+
+<Note>
+  Subtitles can be either fragmented (multiple VTT segments) or single-file. This use case handles both formats automatically.
+</Note>
+
+## Complete use case list
+
+The core package exports these use cases:
+
+- `createBucketFactory`: Create fragment storage bucket
+- `decryptSingleFragmentFactory`: Decrypt encrypted fragment
+- `downloadSingleFactory`: Download single fragment
+- `getFragmentsDetailsFactory`: Parse playlist for fragments
+- `getLevelsFactory`: Parse master playlist for levels
+- `getLinkBucketFactory`: Get download link from bucket
+- `writeToBucketFactory`: Write fragment to bucket
+- `writeToFileFactory`: Write data to file
+- `generateFileNameFactory`: Generate video filename
+- `generateSubtitleFileNameFactory`: Generate subtitle filename
+- `deleteBucketFactory`: Delete fragment bucket
+- `fsCleanupFactory`: Clean up file system
+- `downloadSubtitleTrackFactory`: Download subtitle track
+- `getSubtitleTextFactory`: Get subtitle text content
+- `storeSubtitleTextFactory`: Store subtitle in state
+- `inspectLevelEncryptionFactory`: Inspect encryption details

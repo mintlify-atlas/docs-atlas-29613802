@@ -1,0 +1,462 @@
+---
+title: Building
+description: Build commands, development workflows, and extension packaging for HLS Downloader
+---
+
+HLS Downloader uses pnpm workspaces and Vite for fast, efficient builds. This guide covers all build commands, variants, and workflows.
+
+## Quick reference
+
+<CardGroup cols={2}>
+  <Card title="Full build" icon="box">
+    ```bash
+    pnpm run build
+    ```
+    Builds all packages and creates extension archives
+  </Card>
+  <Card title="Development mode" icon="eye">
+    ```bash
+    pnpm dev
+    ```
+    Watches for changes and rebuilds automatically
+  </Card>
+  <Card title="Clean artifacts" icon="trash">
+    ```bash
+    pnpm run clean
+    ```
+    Removes all build outputs
+  </Card>
+  <Card title="Component preview" icon="palette">
+    ```bash
+    pnpm storybook
+    ```
+    Opens Storybook on port 6006
+  </Card>
+</CardGroup>
+
+## Build commands
+
+### Production build
+
+Build all packages and create extension archives:
+
+```bash
+pnpm run build
+```
+
+This command:
+1. Cleans previous build artifacts (`pnpm run clean`)
+2. Copies assets to `dist/` (`pnpm run copy-assets`)
+3. Builds packages in order (`pnpm run build:packages`):
+   - `core` → TypeScript compilation to `lib/`
+   - `design-system` → Vite bundle to `dist/`
+   - `background` and `popup` in parallel → Vite bundles to `dist/`
+4. Creates archives (`pnpm run build:zip`):
+   - `extension-chrome.zip` for Chromium browsers
+   - `extension-firefox.xpi` for Firefox
+
+<Accordion title="Output structure">
+After building, you'll have:
+
+```text
+hls-downloader/
+├── dist/                      # Extension files
+│   ├── manifest.json          # Generated manifest
+│   ├── background.js          # Background script bundle
+│   ├── popup.html             # Popup HTML
+│   ├── popup.js               # Popup bundle
+│   ├── assets/                # Copied assets
+│   │   ├── icons/
+│   │   └── ffmpeg/
+│   └── ...                    # Other generated files
+├── extension-chrome.zip       # Chromium installation package
+└── extension-firefox.xpi      # Firefox installation package
+```
+</Accordion>
+
+<Warning>
+  Never commit build artifacts. The following are listed in `.gitignore`:
+  - `dist/`
+  - `dist-mv2/`
+  - `dist-mv3/`
+  - `extension-*.zip`
+  - `extension-*.xpi`
+</Warning>
+
+### Individual package builds
+
+Build specific packages:
+
+<CodeGroup>
+```bash Core
+pnpm run build:core
+```
+
+```bash Design System
+pnpm run build:design-system
+```
+
+```bash Background
+pnpm run build:background
+```
+
+```bash Popup
+pnpm run build:popup
+```
+
+```bash All packages
+pnpm run build:packages
+```
+</CodeGroup>
+
+<Note>
+  Packages must build in dependency order. The `build:packages` script handles this automatically.
+</Note>
+
+### Clean build artifacts
+
+Remove all generated files:
+
+```bash
+pnpm run clean
+```
+
+This removes:
+- `dist/` directory
+- `dist-mv2/` and `dist-mv3/` directories (variant builds)
+- All `extension-*.zip` and `extension-*.xpi` files
+
+## Manifest variants
+
+HLS Downloader supports both Manifest V2 and V3 to accommodate different browser requirements.
+
+### Default build (MV2)
+
+The standard build targets Manifest V2:
+
+```bash
+pnpm run build
+```
+
+<Info>
+  **Manifest V2** is used for:
+  - Firefox (full MV3 support pending)
+  - Legacy Chromium workflows
+  - Browsers that support background pages
+</Info>
+
+### MV3 build
+
+Build for modern Chromium browsers:
+
+```bash
+MV_TARGET=mv3 pnpm run build
+```
+
+This generates:
+- `manifest.json` with version 3 schema
+- Service worker background script
+- Offscreen document for FFmpeg
+
+<Info>
+  **Manifest V3** is required for:
+  - Google Chrome (MV2 deprecated)
+  - Microsoft Edge
+  - Brave, Arc, Opera, and other Chromium browsers
+</Info>
+
+### Variant build scripts
+
+Build specific variants with pre-configured names:
+
+<CodeGroup>
+```bash MV2 only
+pnpm run build:mv2
+```
+
+```bash MV3 only
+pnpm run build:mv3
+```
+
+```bash Both variants
+pnpm run build:all
+```
+</CodeGroup>
+
+The `build:all` command creates:
+- `dist/mv2/` → MV2 extension files
+- `dist/mv3/` → MV3 extension files
+- `extension-mv2-chrome.zip`
+- `extension-mv2-firefox.xpi`
+- `extension-mv3-chrome.zip`
+
+<Accordion title="How build:all works">
+The `build:all` script:
+1. Runs `pnpm run clean`
+2. Executes `pnpm run build:mv2` → builds to `dist/mv2/`
+3. Executes `pnpm run build:mv3` → builds to `dist/mv3/`
+4. Creates separate archives with `mv2` and `mv3` in filenames
+
+Each variant is built from scratch to avoid file conflicts.
+</Accordion>
+
+### Blocklist variants
+
+For distribution outside official stores, you can build without the domain blocklist:
+
+<CodeGroup>
+```bash MV2 without blocklist
+pnpm run build:mv2:no-blocklist
+```
+
+```bash MV3 without blocklist
+pnpm run build:mv3:no-blocklist
+```
+
+```bash All variants (with and without blocklist)
+pnpm run build:all-variants
+```
+</CodeGroup>
+
+<Warning>
+  Non-blocklist builds are named "experimental unstable nightly beta alpha hls-downloader" and are intended for **personal use only**. Do not redistribute them on official browser stores.
+</Warning>
+
+<Accordion title="About the blocklist">
+Official store releases include a domain blocklist that:
+- Respects copyright holder opt-out requests
+- Complies with distribution platform policies
+- Honors content owner preferences
+
+Independent builds without the blocklist allow unrestricted operation for advanced users who prefer complete local control.
+</Accordion>
+
+## Development workflows
+
+### Watch mode
+
+Automatic rebuild on file changes:
+
+```bash
+pnpm dev
+```
+
+This runs all package builds in watch mode:
+- `core` → TypeScript watch compilation
+- `design-system` → Vite watch
+- `background` → Vite watch
+- `popup` → Vite watch
+
+By default, `pnpm dev` builds for **MV3**. The output goes to `dist/mv3/`.
+
+<Accordion title="Watch mode internals">
+The `dev` script uses `npm-run-all` to run parallel tasks:
+
+```json
+{
+  "dev": "DIST_DIR=dist/mv3 MV_TARGET=mv3 run-p dev:*"
+}
+```
+
+Each `dev:*` script watches its package:
+- `dev:core` → `tsc -w`
+- `dev:design-system` → `vite build -w`
+- `dev:background` → `vite build -w`
+- `dev:popup` → `vite build -w`
+</Accordion>
+
+<Steps>
+  <Step title="Start watch mode">
+    ```bash
+    pnpm dev
+    ```
+  </Step>
+
+  <Step title="Load extension in browser">
+    **Chrome/Edge/Brave/Arc**:
+    1. Open `chrome://extensions/` (or equivalent)
+    2. Enable "Developer mode"
+    3. Click "Load unpacked"
+    4. Select `dist/mv3/` directory
+
+    **Firefox**:
+    1. Open `about:debugging#/runtime/this-firefox`
+    2. Click "Load Temporary Add-on"
+    3. Select any file in `dist/` directory
+  </Step>
+
+  <Step title="Make changes">
+    Edit files in `src/`. Changes are automatically rebuilt.
+  </Step>
+
+  <Step title="Reload extension">
+    Click the reload button on the extension card in the browser's extensions page.
+    
+    <Note>
+      Some changes (like manifest updates) require a full reload. Others (like popup UI changes) may only need a popup refresh.
+    </Note>
+  </Step>
+</Steps>
+
+### Component development
+
+Develop UI components in isolation with Storybook:
+
+<CodeGroup>
+```bash Popup components
+pnpm storybook
+```
+
+```bash Design system components
+pnpm storybook:design-system
+```
+</CodeGroup>
+
+Storybook runs on `http://localhost:6006` and hot-reloads on changes.
+
+<Accordion title="Adding Storybook stories">
+Create a `.stories.tsx` file next to your component:
+
+```tsx
+// src/popup/src/components/Button.stories.tsx
+import type { Meta, StoryObj } from '@storybook/react';
+import { Button } from './Button';
+
+const meta: Meta<typeof Button> = {
+  title: 'Components/Button',
+  component: Button,
+};
+
+export default meta;
+type Story = StoryObj<typeof Button>;
+
+export const Primary: Story = {
+  args: {
+    variant: 'primary',
+    children: 'Click me',
+  },
+};
+```
+
+The story appears automatically in Storybook.
+</Accordion>
+
+<Info>
+  Use Storybook to:
+  - Develop components without running the full extension
+  - Test different props and states
+  - Document component APIs
+  - Catch visual regressions
+</Info>
+
+## Build troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Error: pnpm not found">
+    Enable Corepack and install the pinned pnpm version:
+
+    ```bash
+    corepack enable
+    corepack prepare pnpm@10.11.0 --activate
+    ```
+
+    Verify installation:
+    ```bash
+    pnpm --version  # should output 10.11.0
+    ```
+  </Accordion>
+
+  <Accordion title="Error: Module not found in core package">
+    The core package may not be built. Run:
+
+    ```bash
+    pnpm run build:core
+    ```
+
+    Or rebuild everything:
+    ```bash
+    pnpm run clean && pnpm run build
+    ```
+  </Accordion>
+
+  <Accordion title="Error: ENOENT when creating zip">
+    The `zip` command is not found. Install it:
+
+    **macOS**: Pre-installed, or use `brew install zip`  
+    **Linux**: `sudo apt install zip` or equivalent  
+    **Windows**: Install via Git for Windows or use WSL
+  </Accordion>
+
+  <Accordion title="Watch mode not detecting changes">
+    Try restarting the dev server:
+
+    ```bash
+    # Stop current process (Ctrl+C)
+    pnpm run clean
+    pnpm dev
+    ```
+
+    If issues persist, check that you're editing source files in `src/`, not generated files in `dist/` or `lib/`.
+  </Accordion>
+
+  <Accordion title="Extension not loading in browser">
+    Ensure you're loading the correct directory:
+
+    - **MV3 builds**: Load `dist/mv3/` or `dist/`
+    - **MV2 builds**: Load `dist/mv2/` or `dist/`
+
+    Check that `manifest.json` exists in the directory you're loading.
+
+    For Firefox, try loading the `.xpi` file instead of the directory.
+  </Accordion>
+</AccordionGroup>
+
+## CI/CD considerations
+
+<Note>
+  When setting up continuous integration:
+  1. Use `pnpm install --frozen-lockfile` to ensure reproducible builds
+  2. Run `pnpm test` before building
+  3. Use `pnpm run build:all-variants` to create all distribution packages
+  4. Upload `extension-*.zip` and `extension-*.xpi` as artifacts
+</Note>
+
+Example GitHub Actions workflow snippet:
+
+```yaml
+- name: Setup Node.js
+  uses: actions/setup-node@v3
+  with:
+    node-version: '20'
+
+- name: Enable Corepack
+  run: corepack enable
+
+- name: Install dependencies
+  run: pnpm install --frozen-lockfile
+
+- name: Run tests
+  run: pnpm test
+
+- name: Build all variants
+  run: pnpm run build:all-variants
+
+- name: Upload artifacts
+  uses: actions/upload-artifact@v3
+  with:
+    name: extension-packages
+    path: |
+      extension-*.zip
+      extension-*.xpi
+```
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Testing" icon="vial" href="/development/testing">
+    Run tests and generate coverage reports
+  </Card>
+  <Card title="Contributing" icon="code-pull-request" href="/development/contributing">
+    Submit changes following project guidelines
+  </Card>
+</CardGroup>

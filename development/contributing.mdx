@@ -1,0 +1,476 @@
+---
+title: Contributing
+description: Guidelines for contributing code, submitting pull requests, and following project conventions
+---
+
+We welcome contributions to HLS Downloader! This guide covers the contribution process, coding standards, and project conventions.
+
+## Getting started
+
+<Steps>
+  <Step title="Discuss your idea">
+    Before writing code, discuss your proposed change:
+    - Open an [issue](https://github.com/puemos/hls-downloader/issues) for bugs or feature requests
+    - Comment on existing issues to volunteer
+    - Reach out via email for major architectural changes
+    
+    <Note>
+      This helps avoid duplicate work and ensures your contribution aligns with project goals.
+    </Note>
+  </Step>
+
+  <Step title="Fork and clone">
+    ```bash
+    # Fork the repository on GitHub, then:
+    git clone https://github.com/YOUR_USERNAME/hls-downloader.git
+    cd hls-downloader
+    ```
+  </Step>
+
+  <Step title="Set up development environment">
+    ```bash
+    corepack enable
+    corepack prepare pnpm@10.11.0 --activate
+    pnpm install --frozen-lockfile
+    ```
+  </Step>
+
+  <Step title="Create a feature branch">
+    ```bash
+    git checkout -b feature/my-awesome-idea
+    ```
+    
+    Use descriptive branch names:
+    - `feature/add-quality-filter`
+    - `fix/download-button-crash`
+    - `docs/update-build-instructions`
+  </Step>
+</Steps>
+
+## Development workflow
+
+<Steps>
+  <Step title="Make your changes">
+    Write code following the [coding standards](#coding-standards) below.
+    
+    <Info>
+      Reference the [AGENTS.md](https://github.com/puemos/hls-downloader/blob/master/AGENTS.md) file for architecture-specific guidelines when implementing features.
+    </Info>
+  </Step>
+
+  <Step title="Write tests">
+    Add tests for new functionality:
+    
+    ```bash
+    # Run tests as you develop
+    pnpm --filter ./src/core run test -- --watch
+    ```
+    
+    See the [Testing guide](/development/testing) for details.
+  </Step>
+
+  <Step title="Test your changes">
+    ```bash
+    # Run all tests
+    pnpm test
+    
+    # Build the extension
+    pnpm run build
+    
+    # Load in browser and verify functionality
+    ```
+  </Step>
+
+  <Step title="Update documentation">
+    If your change affects usage or build steps, update `README.md` or other relevant docs.
+  </Step>
+</Steps>
+
+## Pull request process
+
+<Steps>
+  <Step title="Commit your changes">
+    Use [conventional commit messages](#commit-guidelines):
+    
+    ```bash
+    git add .
+    git commit -m "feat: add playlist quality filter"
+    ```
+  </Step>
+
+  <Step title="Push to your fork">
+    ```bash
+    git push origin feature/my-awesome-idea
+    ```
+  </Step>
+
+  <Step title="Open a pull request">
+    1. Go to the [main repository](https://github.com/puemos/hls-downloader)
+    2. Click "Pull requests" → "New pull request"
+    3. Select your fork and branch
+    4. Fill out the PR template with:
+       - Description of changes
+       - Related issue numbers
+       - Testing performed
+       - Screenshots (if UI changes)
+  </Step>
+
+  <Step title="Address review feedback">
+    Maintainers will review your PR and may request changes. Push additional commits to the same branch to update the PR.
+  </Step>
+
+  <Step title="Merge approval">
+    Once approved by two maintainers, your PR will be merged. If you don't have merge permissions, request a reviewer to merge it.
+  </Step>
+</Steps>
+
+<Warning>
+  Ensure your PR:
+  - Removes any build dependencies before completion
+  - Updates version numbers following [SemVer](https://semver.org/) if applicable
+  - Does not include build artifacts (`dist/`, `*.zip`, `*.xpi`)
+</Warning>
+
+## Coding standards
+
+### Style guidelines
+
+<Accordion title="Indentation and formatting">
+- Use **2 spaces** for indentation in all `.ts`, `.tsx`, `.js`, and `.json` files
+- Run Prettier before committing (if configured):
+  ```bash
+  pnpm exec prettier --write "src/**/*.{ts,tsx}"
+  ```
+</Accordion>
+
+<Accordion title="TypeScript conventions">
+- Enable strict mode in `tsconfig.json`
+- Prefer `interface` over `type` for object shapes
+- Use explicit return types for public functions:
+  ```typescript
+  // Good
+  export function calculateSize(segments: Segment[]): number {
+    return segments.reduce((sum, s) => sum + s.size, 0);
+  }
+  
+  // Avoid
+  export function calculateSize(segments: Segment[]) {
+    return segments.reduce((sum, s) => sum + s.size, 0);
+  }
+  ```
+- Avoid `any` - use `unknown` or specific types
+</Accordion>
+
+<Accordion title="React conventions">
+- Use functional components with hooks
+- Destructure props in function signature:
+  ```tsx
+  // Good
+  export const Button = ({ variant, children }: ButtonProps) => {
+    return <button className={variant}>{children}</button>;
+  };
+  
+  // Avoid
+  export const Button = (props: ButtonProps) => {
+    return <button className={props.variant}>{props.children}</button>;
+  };
+  ```
+- Keep components small and focused
+- Extract custom hooks for reusable logic
+</Accordion>
+
+<Accordion title="Import organization">
+Order imports by category:
+
+```typescript
+// 1. External dependencies
+import React from 'react';
+import { useDispatch } from 'react-redux';
+
+// 2. Workspace packages
+import { Button } from '@hls-downloader/design-system';
+import { downloadActions } from '@hls-downloader/core';
+
+// 3. Relative imports
+import { formatSize } from '../utils';
+import type { Playlist } from '../types';
+```
+</Accordion>
+
+### Architecture guidelines
+
+Follow the principles outlined in [AGENTS.md](https://github.com/puemos/hls-downloader/blob/master/AGENTS.md):
+
+<CardGroup cols={2}>
+  <Card title="Core package" icon="box">
+    - Implement business logic as pure functions
+    - Create use cases in `src/core/src/use-cases/`
+    - Orchestrate with epics in `src/core/src/controllers/`
+    - Never import from `background`, `popup`, or `design-system`
+  </Card>
+  
+  <Card title="Background package" icon="server">
+    - Initialize store and wire services
+    - Implement service interfaces from core
+    - Keep background scripts thin - delegate to core use cases
+    - Handle browser extension APIs
+  </Card>
+  
+  <Card title="Popup package" icon="window">
+    - Build UI with components from design system
+    - Connect to Redux store via `react-redux`
+    - Keep components presentational when possible
+    - Write Storybook stories for complex components
+  </Card>
+  
+  <Card title="Design system" icon="palette">
+    - Create reusable, accessible components
+    - Use Radix UI primitives as foundation
+    - Style with Tailwind CSS
+    - Document props and usage in Storybook
+  </Card>
+</CardGroup>
+
+<Warning>
+  **Never edit `src/core/lib` directly**. It's generated from TypeScript sources in `src/core/src`. The build process will overwrite your changes.
+</Warning>
+
+## Commit guidelines
+
+Use the conventional commit format:
+
+```
+<type>: <summary>
+
+[optional body]
+
+[optional footer]
+```
+
+### Commit types
+
+<Accordion title="Common types">
+- `feat`: New feature for the user
+- `fix`: Bug fix for the user
+- `docs`: Documentation changes
+- `style`: Formatting, missing semicolons, etc. (no code change)
+- `refactor`: Refactoring production code
+- `test`: Adding or refactoring tests
+- `chore`: Updating build tasks, package manager configs, etc.
+</Accordion>
+
+### Examples
+
+<CodeGroup>
+```bash Feature
+git commit -m "feat: add download button to sniffer tab"
+```
+
+```bash Bug fix
+git commit -m "fix: resolve crash when playlist has no segments"
+```
+
+```bash Documentation
+git commit -m "docs: update build instructions for MV3"
+```
+
+```bash Refactor
+git commit -m "refactor: extract playlist parsing to use case"
+```
+
+```bash Test
+git commit -m "test: add coverage for download epic"
+```
+
+```bash Chore
+git commit -m "chore: update vite to 6.4.1"
+```
+</CodeGroup>
+
+<Accordion title="Multi-line commit messages">
+For complex changes, add a body and footer:
+
+```bash
+git commit -m "feat: add playlist quality filter
+
+Users can now filter playlists by resolution before downloading.
+
+- Add quality selector component
+- Implement filter logic in core
+- Update UI to show filtered results
+
+Closes #123"
+```
+</Accordion>
+
+<Note>
+  Focus commit messages on **why** the change was made, not **what** changed (the diff shows that).
+</Note>
+
+## Testing requirements
+
+<Steps>
+  <Step title="Write unit tests">
+    Cover new functionality with tests:
+    
+    ```bash
+    # Run tests for your package
+    pnpm --filter ./src/core run test
+    ```
+  </Step>
+
+  <Step title="Ensure tests pass">
+    ```bash
+    # All tests must pass before PR submission
+    pnpm test
+    ```
+  </Step>
+
+  <Step title="Check coverage">
+    ```bash
+    # Verify coverage hasn't dropped significantly
+    pnpm test:coverage
+    ```
+    
+    <Info>
+      Aim for 80%+ coverage for new code. Complex UI components may have lower coverage.
+    </Info>
+  </Step>
+</Steps>
+
+See the [Testing guide](/development/testing) for detailed testing patterns.
+
+## Build artifact handling
+
+<Warning>
+  **Never commit build artifacts**. The following are git-ignored:
+  - `dist/`
+  - `dist-mv2/` and `dist-mv3/`
+  - `extension-chrome.zip`
+  - `extension-firefox.xpi`
+  - `extension-archive.zip`
+  - `src/core/lib/` (generated TypeScript output)
+</Warning>
+
+Before committing, verify no artifacts are staged:
+
+```bash
+git status
+
+# If artifacts appear, they shouldn't - check .gitignore
+```
+
+Clean up after testing:
+
+```bash
+pnpm run clean
+```
+
+## Automation guidelines
+
+If you're using AI assistants or automation tools to contribute:
+
+<Note>
+  The [AGENTS.md](https://github.com/puemos/hls-downloader/blob/master/AGENTS.md) file contains specific instructions for automated contributions:
+  
+  - Where to implement features (use cases vs. epics)
+  - How to organize code across packages
+  - Build and test requirements
+  - Artifact handling rules
+</Note>
+
+Key points:
+- Install dependencies with `pnpm install` when necessary
+- Run `pnpm test` before submitting
+- Build with `pnpm run build` and verify output
+- Remove `dist/` and archives after verification
+- Follow the commit message format strictly
+
+## Code of conduct
+
+This project follows the [Contributor Covenant Code of Conduct](https://github.com/puemos/hls-downloader/blob/master/CODE_OF_CONDUCT.md).
+
+<Accordion title="Core principles">
+**Our pledge**: Create a harassment-free experience for everyone, regardless of:
+- Age, body size, disability
+- Ethnicity, gender identity and expression
+- Level of experience, education, socio-economic status
+- Nationality, personal appearance, race, religion
+- Sexual identity and orientation
+
+**Expected behavior**:
+- Use welcoming and inclusive language
+- Be respectful of differing viewpoints
+- Accept constructive criticism gracefully
+- Focus on what's best for the community
+- Show empathy toward others
+
+**Unacceptable behavior**:
+- Sexualized language or imagery
+- Trolling, insults, or personal attacks
+- Public or private harassment
+- Publishing others' private information
+- Other unprofessional conduct
+</Accordion>
+
+<Accordion title="Reporting violations">
+Report unacceptable behavior to: **puemos@gmail.com**
+
+All complaints will be:
+- Reviewed and investigated promptly
+- Treated with confidentiality
+- Responded to appropriately
+
+Maintainers may take corrective action including warnings, temporary bans, or permanent removal from the project.
+</Accordion>
+
+<Info>
+  **TL;DR: Be kind.** Treat others with respect and kindness.
+</Info>
+
+## Getting help
+
+<CardGroup cols={2}>
+  <Card title="Issues" icon="circle-exclamation" href="https://github.com/puemos/hls-downloader/issues">
+    Ask questions or report problems
+  </Card>
+  
+  <Card title="Discussions" icon="comments" href="https://github.com/puemos/hls-downloader/discussions">
+    Chat about ideas and features
+  </Card>
+  
+  <Card title="Email" icon="envelope">
+    Contact maintainer: puemos@gmail.com
+  </Card>
+  
+  <Card title="Documentation" icon="book" href="/development/overview">
+    Read development guides
+  </Card>
+</CardGroup>
+
+## Recognition
+
+<Note>
+  All contributors are recognized in the project's contributor graph and release notes. Thank you for making HLS Downloader better!
+</Note>
+
+Your contributions help thousands of users download HLS streams efficiently. We appreciate your time and effort.
+
+---
+
+## Quick checklist
+
+Before submitting a PR, verify:
+
+- [ ] Tests pass: `pnpm test`
+- [ ] Extension builds: `pnpm run build`
+- [ ] No build artifacts committed
+- [ ] Commit messages follow conventional format
+- [ ] Documentation updated if needed
+- [ ] Code follows style guidelines (2 spaces, TypeScript conventions)
+- [ ] Changes discussed in an issue (for large changes)
+- [ ] PR description explains changes and motivation
+
+<Info>
+  See you in the pull requests! We're excited to review your contribution.
+</Info>

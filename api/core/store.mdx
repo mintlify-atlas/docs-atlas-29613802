@@ -1,0 +1,472 @@
+---
+title: Store
+description: Redux store configuration and state slices in @hls-downloader/core
+---
+
+## Overview
+
+The store manages all application state using Redux Toolkit and Redux-Observable. State is organized into slices, each responsible for a specific domain (playlists, jobs, levels, etc.). The store is configured with epic middleware for handling asynchronous operations.
+
+## Store configuration
+
+### createStore
+
+Creates the Redux store with epic middleware and dependencies.
+
+<ParamField path="dependencies" type="Dependencies" required>
+  Service implementations (loader, parser, decryptor, fs)
+</ParamField>
+
+<ParamField path="preloadedState" type="Partial<RootState>">
+  Optional initial state for hydration
+</ParamField>
+
+**Returns**: `Store` - Configured Redux store
+
+<CodeGroup>
+```typescript Implementation (src/core/src/store/configure-store.ts:10)
+import { configureStore, Middleware } from "@reduxjs/toolkit";
+import { createEpicMiddleware } from "redux-observable";
+import { createRootEpic } from "../controllers/root-epic";
+import { Dependencies } from "../services";
+import { rootReducer, RootState, RootAction } from "./root-reducer";
+import logger from "redux-logger";
+
+export function createStore(
+  dependencies: Dependencies,
+  preloadedState?: Partial<RootState>
+) {
+  const epicMiddleware = createEpicMiddleware<
+    RootAction,
+    RootAction,
+    RootState
+  >({ dependencies });
+
+  const rootEpic = createRootEpic();
+
+  const store = configureStore<RootState, RootAction, Middleware[]>({
+    reducer: rootReducer,
+    middleware: [logger, epicMiddleware],
+    preloadedState,
+  }))
+
+  epicMiddleware.run(rootEpic);
+  store.dispatch({
+    type: "init/start",
+  });
+  return store;
+}
+
+export type Store = ReturnType<typeof createStore>;
+```
+
+```typescript Usage
+import { createStore } from '@hls-downloader/core';
+
+const store = createStore({
+  loader: myLoader,
+  parser: myParser,
+  decryptor: myDecryptor,
+  fs: myFileSystem,
+});
+```
+</CodeGroup>
+
+<Note>
+  The store automatically dispatches an `init/start` action after creation, which triggers the initialization epic.
+</Note>
+
+## Root reducer
+
+The root reducer combines all slice reducers into a single state tree.
+
+<CodeGroup>
+```typescript Implementation (src/core/src/store/root-reducer.ts:15)
+import { combineReducers } from "@reduxjs/toolkit";
+import {
+  levelsSlice,
+  playlistsSlice,
+  configSlice,
+  tabsSlice,
+  jobsSlice,
+} from "./slices";
+import { levelInspectionsSlice } from "./slices/level-inspections-slice";
+import { playlistPreferencesSlice } from "./slices/playlist-preferences-slice";
+import { subtitlesSlice } from "./slices/subtitles-slice";
+
+export const rootReducer = combineReducers({
+  playlists: playlistsSlice.reducer,
+  levels: levelsSlice.reducer,
+  config: configSlice.reducer,
+  tabs: tabsSlice.reducer,
+  jobs: jobsSlice.reducer,
+  subtitles: subtitlesSlice.reducer,
+  levelInspections: levelInspectionsSlice.reducer,
+  playlistPreferences: playlistPreferencesSlice.reducer,
+});
+
+export type RootState = ReturnType<typeof rootReducer>;
+```
+
+```typescript State shape
+interface RootState {
+  playlists: IPlaylistsState;
+  levels: ILevelsState;
+  config: IConfigState;
+  tabs: ITabsState;
+  jobs: IJobsState;
+  subtitles: ISubtitlesState;
+  levelInspections: ILevelInspectionsState;
+  playlistPreferences: IPlaylistPreferencesState;
+}
+```
+</CodeGroup>
+
+## State slices
+
+### Jobs slice
+
+Manages download jobs and their status.
+
+<CodeGroup>
+```typescript State (src/core/src/store/slices/jobs-slice.ts:9)
+export interface IJobsState {
+  jobs: Record<string, Job | null>;
+  jobsStatus: Record<string, JobStatus | null>;
+}
+```
+
+```typescript Actions
+jobsSlice.actions = {
+  download: (payload: { jobId: string }) => Action,
+  clear: () => Action,
+  add: (payload: { job: Job }) => Action,
+  queue: (payload: { jobId: string }) => Action,
+  cancel: (payload: { jobId: string }) => Action,
+  delete: (payload: { jobId: string }) => Action,
+  deleteSuccess: (payload: { jobId: string }) => Action,
+  finishDownload: (payload: { jobId: string }) => Action,
+  incDownloadStatus: (payload: { jobId: string }) => Action,
+  downloadFailed: (payload: { jobId: string; message: string }) => Action,
+  saveAs: (payload: { jobId: string }) => Action,
+  saveAsSuccess: (payload: { jobId: string; link?: string }) => Action,
+  setSaveProgress: (payload: { jobId: string; progress: number; message: string }) => Action,
+}
+```
+
+```typescript Usage
+import { jobsSlice } from '@hls-downloader/core';
+
+// Add a new job
+store.dispatch(jobsSlice.actions.add({
+  job: new Job(
+    'job-123',
+    videoFragments,
+    audioFragments,
+    'video.mp4',
+    Date.now()
+  )
+}));
+
+// Start download
+store.dispatch(jobsSlice.actions.download({ jobId: 'job-123' }));
+
+// Check status
+const jobStatus = store.getState().jobs.jobsStatus['job-123'];
+console.log(`${jobStatus.done} / ${jobStatus.total}`);
+```
+</CodeGroup>
+
+**Job status states**:
+- `queued`: Job is waiting to start
+- `downloading`: Fragments are being downloaded
+- `ready`: All fragments downloaded, ready to save
+- `saving`: File is being saved to disk
+- `done`: Job completed successfully
+- `error`: Job failed with error
+
+---
+
+### Playlists slice
+
+Manages HLS master playlists and their fetch status.
+
+<CodeGroup>
+```typescript State (src/core/src/store/slices/playlists-slice.ts:23)
+export interface IPlaylistsState {
+  playlistsStatus: Record<string, PlaylistStatus | null>;
+  playlists: Record<string, Playlist | null>;
+}
+```
+
+```typescript Actions
+playlistsSlice.actions = {
+  clearPlaylists: () => Action,
+  addPlaylist: (payload: Playlist) => Action,
+  removePlaylist: (payload: { playlistID: string }) => Action,
+  fetchPlaylistLevels: (payload: { playlistID: string }) => Action,
+  fetchPlaylistLevelsSuccess: (payload: { playlistID: string }) => Action,
+  fetchPlaylistLevelsFailed: (payload: { playlistID: string }) => Action,
+}
+```
+
+```typescript Usage
+import { playlistsSlice, Playlist } from '@hls-downloader/core';
+
+// Add playlist
+store.dispatch(playlistsSlice.actions.addPlaylist(
+  new Playlist(
+    'playlist-1',
+    'https://example.com/master.m3u8',
+    Date.now(),
+    'Video Title'
+  )
+));
+
+// Check status
+const status = store.getState().playlists.playlistsStatus['playlist-1'];
+// status.status: 'init' | 'fetching' | 'ready' | 'error'
+```
+</CodeGroup>
+
+---
+
+### Levels slice
+
+Manages quality levels and tracks (video, audio, subtitle) from playlists.
+
+<CodeGroup>
+```typescript State
+export interface ILevelsState {
+  levels: Record<string, Level | null>;
+}
+```
+
+```typescript Actions
+levelsSlice.actions = {
+  add: (payload: { levels: Level[] }) => Action,
+  clear: () => Action,
+}
+```
+</CodeGroup>
+
+---
+
+### Config slice
+
+Manages application configuration and user preferences.
+
+<CodeGroup>
+```typescript State (src/core/src/store/slices/config-slice.ts:27)
+export interface IConfigState {
+  concurrency: number;
+  saveDialog: boolean;
+  fetchAttempts: number;
+  preferredAudioLanguage: string | null;
+  maxActiveDownloads: number;
+}
+```
+
+```typescript Initial state (src/core/src/store/slices/config-slice.ts:59)
+export const initialConfigState: IConfigState = {
+  concurrency: 2,
+  saveDialog: false,
+  fetchAttempts: 100,
+  preferredAudioLanguage: null,
+  maxActiveDownloads: 0,
+};
+```
+
+```typescript Actions
+configSlice.actions = {
+  setConcurrency: (payload: { concurrency: number }) => Action,
+  setSaveDialog: (payload: { saveDialog: boolean }) => Action,
+  setFetchAttempts: (payload: { fetchAttempts: number }) => Action,
+  setPreferredAudioLanguage: (payload: { preferredAudioLanguage: string | null }) => Action,
+  setMaxActiveDownloads: (payload: { maxActiveDownloads: number }) => Action,
+}
+```
+
+```typescript Usage
+import { configSlice } from '@hls-downloader/core';
+
+// Update concurrency
+store.dispatch(configSlice.actions.setConcurrency({ concurrency: 4 }));
+
+// Set preferred audio language
+store.dispatch(configSlice.actions.setPreferredAudioLanguage({
+  preferredAudioLanguage: 'en'
+}));
+```
+</CodeGroup>
+
+**Configuration options**:
+
+<ParamField path="concurrency" type="number" default="2">
+  Number of fragments to download simultaneously
+</ParamField>
+
+<ParamField path="saveDialog" type="boolean" default="false">
+  Whether to show save dialog when downloading
+</ParamField>
+
+<ParamField path="fetchAttempts" type="number" default="100">
+  Maximum retry attempts for failed network requests
+</ParamField>
+
+<ParamField path="preferredAudioLanguage" type="string | null" default="null">
+  Preferred audio language code (e.g., 'en', 'es')
+</ParamField>
+
+<ParamField path="maxActiveDownloads" type="number" default="0">
+  Maximum number of concurrent download jobs (0 = unlimited)
+</ParamField>
+
+---
+
+### Tabs slice
+
+Manages browser tab information for tracking playlist sources.
+
+<CodeGroup>
+```typescript State
+export interface ITabsState {
+  tabs: Record<number, Tab | null>;
+}
+```
+
+```typescript Actions
+tabsSlice.actions = {
+  add: (payload: { tab: Tab }) => Action,
+  remove: (payload: { tabId: number }) => Action,
+}
+```
+</CodeGroup>
+
+---
+
+### Subtitles slice
+
+Manages downloaded subtitle content before saving.
+
+<CodeGroup>
+```typescript Actions
+subtitlesSlice.actions = {
+  store: (payload: { levelId: string; text: string }) => Action,
+  clear: () => Action,
+}
+```
+</CodeGroup>
+
+---
+
+### Level inspections slice
+
+Manages encryption inspection results for quality levels.
+
+<CodeGroup>
+```typescript Actions
+levelInspectionsSlice.actions = {
+  inspect: (payload: { levelId: string }) => Action,
+  inspectSuccess: (payload: { inspection: Inspection }) => Action,
+  inspectFailed: (payload: { levelId: string; message: string }) => Action,
+}
+```
+</CodeGroup>
+
+---
+
+### Playlist preferences slice
+
+Manages user preferences for specific playlists.
+
+<CodeGroup>
+```typescript Actions
+playlistPreferencesSlice.actions = {
+  setPreference: (payload: { playlistId: string; preference: Preference }) => Action,
+}
+```
+</CodeGroup>
+
+## Action types
+
+All actions are typed using `typesafe-actions`:
+
+<CodeGroup>
+```typescript Root action (src/core/src/store/root-reducer.ts:27)
+export type RootAction =
+  | EmptyAction<"init/start">
+  | EmptyAction<"init/done">
+  | ActionType<typeof jobsSlice.actions>
+  | ActionType<typeof tabsSlice.actions>
+  | ActionType<typeof configSlice.actions>
+  | ActionType<typeof levelsSlice.actions>
+  | ActionType<typeof playlistsSlice.actions>
+  | ActionType<typeof subtitlesSlice.actions>
+  | ActionType<typeof levelInspectionsSlice.actions>
+  | ActionType<typeof playlistPreferencesSlice.actions>;
+```
+</CodeGroup>
+
+## Selectors
+
+Access state using selectors for type safety:
+
+```typescript
+// Get all jobs
+const jobs = store.getState().jobs.jobs;
+
+// Get specific job
+const job = store.getState().jobs.jobs['job-123'];
+
+// Get job status
+const status = store.getState().jobs.jobsStatus['job-123'];
+
+// Get all playlists
+const playlists = store.getState().playlists.playlists;
+
+// Get levels for a playlist
+const levels = Object.values(store.getState().levels.levels)
+  .filter(level => level?.playlistID === 'playlist-1');
+
+// Get config
+const config = store.getState().config;
+```
+
+## Persistence
+
+The store does not automatically persist state. To persist state across sessions:
+
+```typescript
+// Save state
+const state = store.getState();
+localStorage.setItem('hls-downloader-state', JSON.stringify(state));
+
+// Load state
+const savedState = JSON.parse(localStorage.getItem('hls-downloader-state'));
+const store = createStore(dependencies, savedState);
+```
+
+## Middleware
+
+The store uses these middleware:
+
+1. **redux-logger**: Logs all actions and state changes (development)
+2. **epicMiddleware**: Runs Redux-Observable epics for async operations
+
+## TypeScript types
+
+Export types for use in consuming code:
+
+```typescript
+import type { 
+  RootState, 
+  RootAction, 
+  Store 
+} from '@hls-downloader/core';
+
+function useJobs(store: Store) {
+  const state: RootState = store.getState();
+  return state.jobs;
+}
+```

@@ -1,0 +1,331 @@
+---
+title: Design system
+description: UI component library used by the HLS Downloader popup interface
+---
+
+The design system is a shared UI component library built with React, Radix UI, and Tailwind CSS. It provides reusable components with consistent styling across the extension.
+
+## Package information
+
+<ParamField path="Package" type="string">
+  `@hls-downloader/design-system`
+</ParamField>
+
+<ParamField path="Location" type="string">
+  `src/design-system/src/components/`
+</ParamField>
+
+<ParamField path="Build output" type="string">
+  `dist/design-system.js`
+</ParamField>
+
+## Core components
+
+### Button
+
+A flexible button component with multiple variants and sizes.
+
+**Location:** `src/design-system/src/components/ui/button.tsx:43`
+
+<ParamField path="variant" type="string" default="default">
+  Button style variant
+  
+  - `default` - Primary button with solid background
+  - `destructive` - Red destructive action button
+  - `outline` - Button with border, transparent background
+  - `secondary` - Secondary button with muted colors
+  - `ghost` - Transparent button that shows on hover
+  - `link` - Text button styled as a link
+</ParamField>
+
+<ParamField path="size" type="string" default="default">
+  Button size preset
+  
+  - `default` - Standard height (h-9, px-4, py-2)
+  - `sm` - Small button (h-8, px-3)
+  - `lg` - Large button (h-10, px-8)
+  - `icon` - Square icon button (h-9, w-9)
+</ParamField>
+
+<ParamField path="asChild" type="boolean" default="false">
+  Render as child element using Radix Slot
+</ParamField>
+
+<CodeGroup>
+```tsx Default button
+import { Button } from "@hls-downloader/design-system";
+
+<Button onClick={handleDownload}>Download</Button>
+```
+
+```tsx Button variants
+<Button variant="secondary" size="sm">
+  Cancel
+</Button>
+
+<Button variant="destructive">
+  Delete
+</Button>
+
+<Button variant="ghost" size="icon">
+  <Icon />
+</Button>
+```
+</CodeGroup>
+
+### Badge
+
+Display small status indicators or labels.
+
+**Location:** `src/design-system/src/components/ui/badge.tsx:30`
+
+<ParamField path="variant" type="string" default="default">
+  Badge color scheme
+  
+  - `default` - Primary colored badge
+  - `secondary` - Muted secondary badge
+  - `destructive` - Red warning/error badge
+  - `outline` - Transparent with border
+</ParamField>
+
+```tsx
+import { Badge } from "@hls-downloader/design-system";
+
+<Badge variant="secondary">Ready</Badge>
+<Badge variant="destructive">Failed</Badge>
+```
+
+### Input
+
+Standard text input field with consistent styling.
+
+**Location:** `src/design-system/src/components/ui/input.tsx:8`
+
+<ParamField path="type" type="string" default="text">
+  HTML input type attribute
+</ParamField>
+
+<ParamField path="className" type="string">
+  Additional CSS classes to merge with defaults
+</ParamField>
+
+Extends all standard HTML input attributes.
+
+```tsx
+import { Input } from "@hls-downloader/design-system";
+
+<Input
+  type="text"
+  placeholder="https://.../playlist.m3u8"
+  value={uri}
+  onChange={(e) => setUri(e.target.value)}
+/>
+```
+
+### Progress
+
+Displays progress indicator for async operations.
+
+**Location:** `src/design-system/src/components/ui/progress.tsx:6`
+
+<ParamField path="value" type="number">
+  Progress value between 0 and 100
+</ParamField>
+
+<ParamField path="className" type="string">
+  Additional CSS classes
+</ParamField>
+
+```tsx
+import { Progress } from "@hls-downloader/design-system";
+
+<Progress value={downloadProgress} />
+```
+
+### Card
+
+Container component for grouping related content.
+
+**Location:** `src/design-system/src/components/ui/card.tsx:8`
+
+<ParamField path="interactive" type="boolean" default="false">
+  Enable hover effects and cursor pointer for clickable cards
+</ParamField>
+
+<ParamField path="className" type="string">
+  Additional CSS classes
+</ParamField>
+
+```tsx
+import { Card } from "@hls-downloader/design-system";
+
+<Card interactive>
+  <h3>Playlist name</h3>
+  <p>Details</p>
+</Card>
+```
+
+### Switch
+
+Toggle switch for boolean settings.
+
+**Location:** `src/design-system/src/components/ui/switch.tsx:6`
+
+Built on `@radix-ui/react-switch`, accepts all Radix Switch.Root props.
+
+```tsx
+import { Switch } from "@hls-downloader/design-system";
+
+<Switch
+  checked={enabled}
+  onCheckedChange={setEnabled}
+/>
+```
+
+### Select
+
+Dropdown select component with rich features.
+
+**Location:** `src/design-system/src/components/ui/select.tsx:7`
+
+Composed of multiple sub-components:
+
+<CardGroup cols={2}>
+  <Card title="Select">
+    Root select component (Radix Select.Root)
+  </Card>
+  <Card title="SelectTrigger">
+    Button that opens the dropdown
+  </Card>
+  <Card title="SelectContent">
+    Dropdown container with animations
+  </Card>
+  <Card title="SelectItem">
+    Individual selectable option
+  </Card>
+  <Card title="SelectValue">
+    Displays the selected value
+  </Card>
+  <Card title="SelectGroup">
+    Groups related options
+  </Card>
+  <Card title="SelectLabel">
+    Label for option groups
+  </Card>
+  <Card title="SelectSeparator">
+    Visual separator between options
+  </Card>
+</CardGroup>
+
+```tsx
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@hls-downloader/design-system";
+
+<Select value={quality} onValueChange={setQuality}>
+  <SelectTrigger>
+    <SelectValue placeholder="Select quality" />
+  </SelectTrigger>
+  <SelectContent>
+    <SelectItem value="1080p">1080p</SelectItem>
+    <SelectItem value="720p">720p</SelectItem>
+  </SelectContent>
+</Select>
+```
+
+### Tabs
+
+Tabbed interface for organizing content.
+
+**Location:** `src/design-system/src/components/ui/tabs.tsx:6`
+
+<Note>
+  Built on Radix UI Tabs primitive with custom styling.
+</Note>
+
+```tsx
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@hls-downloader/design-system";
+
+<Tabs defaultValue="sniffer">
+  <TabsList>
+    <TabsTrigger value="sniffer">Sniffer</TabsTrigger>
+    <TabsTrigger value="downloads">Downloads</TabsTrigger>
+  </TabsList>
+  <TabsContent value="sniffer">
+    Sniffer content
+  </TabsContent>
+  <TabsContent value="downloads">
+    Downloads content
+  </TabsContent>
+</Tabs>
+```
+
+### ScrollArea
+
+Scrollable container with custom styled scrollbars.
+
+**Location:** `src/design-system/src/components/ui/scroll-area.tsx`
+
+```tsx
+import { ScrollArea } from "@hls-downloader/design-system";
+
+<ScrollArea className="h-[400px] w-full">
+  {/* Long content */}
+</ScrollArea>
+```
+
+## Utilities
+
+### cn (className merge)
+
+**Location:** `src/design-system/src/lib/utils.ts`
+
+Utility function for merging Tailwind CSS classes with conflict resolution.
+
+```tsx
+import { cn } from "@hls-downloader/design-system";
+
+const classes = cn(
+  "base-class",
+  condition && "conditional-class",
+  className
+);
+```
+
+## Dependencies
+
+The design system is built on:
+
+- **React 18.3.1** - UI library
+- **Radix UI** - Accessible component primitives
+- **Tailwind CSS 3.4.14** - Utility-first CSS framework
+- **class-variance-authority** - Component variant management
+- **Lucide React** - Icon library
+
+## Development
+
+<Tabs>
+  <Tab title="Build">
+    ```bash
+    pnpm --filter ./src/design-system run build
+    ```
+  </Tab>
+  <Tab title="Watch mode">
+    ```bash
+    pnpm --filter ./src/design-system run dev
+    ```
+  </Tab>
+  <Tab title="Test">
+    ```bash
+    pnpm --filter ./src/design-system run test
+    ```
+  </Tab>
+</Tabs>
+
+<Note>
+  All components use two-space indentation. Add Storybook stories for new components.
+</Note>
